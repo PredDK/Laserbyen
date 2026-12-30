@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laserbyen</title>
+<meta name="claude:search" content="Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Man vælger hus, rækkehuse, kirke, signalpost, remise, drejeskive, bro, perron eller hegn, justerer mål, flytter vinduer og døre på facaden og ser bygningen i 3D. Delene lægges på plader og hentes som SVG eller DXF med samlenumre. Lys krydsfinerfarve med rødt og mørkegrønt. Papercraft and laser cut model railway building generator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1714);--ink:light-dark(#1c1915,#f3ece0);--mut:light-dark(#5f574c,#b8ad9c);--wood:light-dark(#e9c88f,#4a3822);--line:light-dark(#ddd3c2,#40382e);--red:light-dark(#cf2318,#ff6a58);--grn:light-dark(#1f4a3c,#9fd3bd);--ong:light-dark(#fff,#10241d);--soft:light-dark(#f7efdf,#26211b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,"DIN Alternate",Arial,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number],input[type=text]{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:0 12px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--grn);color:var(--ong);border-color:var(--grn)}
+.pri{background:var(--red);color:light-dark(#fff,#2a0b07);border-color:var(--red)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,"Arial Narrow",sans-serif;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px}
+h1{font-size:34px;font-weight:700}header .r{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#types{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 12px}#types button{flex:none}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);border-top:1px solid var(--line)}
+#panel{grid-column:1;grid-row:1;padding:12px 16px 40px;border-right:1px solid var(--line);height:calc(100vh - 130px);min-height:560px;overflow:auto}
+#stage{grid-column:2;grid-row:1;height:calc(100vh - 130px);min-height:560px;display:flex;flex-direction:column;background:var(--wood)}
+@media(max-width:699px){main{display:block}#panel,#stage{height:auto;min-height:0;border:0}h1{font-size:30px}}
+@media(min-width:700px) and (max-width:900px){main{grid-template-columns:280px minmax(0,1fr)}}
+#tabs{display:flex;gap:6px;padding:10px 12px;flex-wrap:wrap;align-items:center}#tabs .m{margin-left:auto;font-weight:600;font-size:15px}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+#warn{margin:0 12px 8px;padding:8px 12px;background:var(--bg);border-radius:6px;font-size:15px}
+</style>
+<header><h1>Laserbyen</h1><div class="r"><button id="undo">Fortryd</button><button id="redo">Gentag</button><button id="save">Gem projekt</button><button id="open">Åbn projekt</button><input id="file" type="file" accept=".json,application/json" hidden></div></header>
+<nav id="types" aria-label="Bygningstype"></nav>
+<main>
+<section id="stage">
+<div id="tabs" role="tablist"><button role="tab" id="t3" data-v="v3">3D og samling</button><button role="tab" id="tf" data-v="vf">Vinduer og døre</button><button role="tab" id="tp" data-v="vp">Plader og filer</button><span class="m" id="meas"></span></div>
+<div id="warn" role="status" hidden></div>
+<style>
+#cv{flex:1;min-height:300px;position:relative;touch-action:none;cursor:grab}#cv canvas{position:absolute;inset:0;width:100%;height:100%}
+#pick{position:absolute;left:12px;bottom:12px;background:var(--bg);padding:6px 12px;border-radius:6px;font-weight:600;max-width:calc(100% - 24px);pointer-events:none}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--ink)}
+.bar{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:var(--bg)}
+.bar label{display:flex;gap:8px;align-items:center;font-weight:500}.bar input[type=range]{width:120px}
+#steps{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 10px;background:var(--bg)}#steps button{flex:none;text-align:left}
+#how{background:var(--bg);padding:0 12px 12px;max-height:31%;overflow:auto}#how p{margin:0 0 8px;max-width:68ch}
+#how .ps{display:flex;gap:8px;flex-wrap:wrap}#how .ps button{display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px;padding:4px 10px;text-align:left}#how svg{width:44px;height:34px;flex:none}#how b{color:var(--red);font-size:16px}
+@media(max-width:699px){#cv{height:58vh;flex:none}#how{max-height:none}}
+</style>
+<div class="view" id="v3"><div id="cv"><div id="wait">Henter 3D-visningen …</div><div id="pick" hidden></div></div>
+<div class="bar"><label for="exp">Skil ad<input type="range" id="exp" min="0" max="100" value="0"></label><button id="paint" aria-pressed="true">Malet</button><button id="lid" aria-pressed="false">Tag af</button><button id="home">Nulstil udsyn</button></div>
+<div id="steps"></div><div id="how"></div></div>
+<style>
+#fs{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 8px;align-items:center}#fs select{max-width:100%}
+#fw{flex:1;min-height:240px;margin:0 12px;background:light-dark(#fffaf0,#2b241c);border-radius:6px;overflow:hidden}#fw svg{width:100%;height:100%;display:block;touch-action:none;min-height:240px}
+#fw .o{cursor:move}#fe{background:var(--bg);margin-top:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+#fe label{display:grid;gap:2px;font-size:14px;font-weight:500;color:var(--mut)}#fe label *{color:var(--ink)}#fe input[type=checkbox]{width:24px;height:24px;margin:10px 0}#fe .w{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:699px){#fw{height:52vw;flex:none}}
+</style>
+<div class="view" id="vf" hidden><div id="fs"><select id="face" aria-label="Facade"></select><select id="scope" aria-label="Gælder for"><option value="1">Kun dette hus</option><option value="a">Alle huse</option></select><button data-add="vin">+ Vindue</button><button data-add="dor">+ Dør</button><button data-add="port">+ Port</button><button data-add="lamel">+ Lameller</button><button data-add="hul">+ Hul</button></div><div id="fw"></div><div id="fe"></div></div>
+<style>
+#vp{overflow:auto;padding:0 12px 20px}#ex{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.sh{background:var(--bg);border-radius:6px;padding:10px;margin-top:12px}.sh header{padding:0 0 8px}.sh h3{font-size:22px}.sh svg{width:100%;display:block;background:#fff8ea;border:1px solid var(--line)}
+#ex label{display:flex;gap:8px;align-items:center;font-weight:500}#fe input[type=checkbox]{accent-color:var(--red)}#msg{font-weight:600}.keyl{display:flex;gap:16px;flex-wrap:wrap;font-weight:500}
+</style>
+<div class="view" id="vp" hidden><div id="ex"><button class="pri" id="zip">Hent alt (zip)</button><button id="test">Hent prøvestykke</button><label><input type="checkbox" id="num"> Tag samlenumre med i filen</label><span id="msg" role="status"></span></div><div class="keyl"><span style="color:var(--red)">Rød: skær igennem</span><span style="color:light-dark(#1b2fd0,#9fb0ff)">Blå: rids</span><span style="color:light-dark(#0a7a30,#6fdc93)">Grøn: samlenumre</span></div><div id="shs"></div></div>
+</section>
+<style>
+#panel details{border-bottom:1px solid var(--line)}#panel summary{min-height:48px;display:flex;align-items:center;font:700 21px "Barlow Condensed",Barlow,sans-serif;cursor:pointer;list-style:none}#panel summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--red)}#panel details[open]>summary::after{content:"–"}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:0 10px;align-items:center;padding:3px 0 7px}.f>label{grid-column:1/-1;font-weight:500;font-size:15px}
+.f input[type=number]{padding:0 4px 0 8px;width:68px}.f .n{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:14px}.f .n input{color:var(--ink);font-size:16px}
+input[type=range]{accent-color:var(--red);height:44px;width:100%;margin:0}.f select,.f input[type=text]{grid-column:1/-1;width:100%}
+.c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.c input,#ex input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.hint{font-size:14px;color:var(--mut);margin:0 0 10px}
+</style>
+<aside id="panel" aria-label="Indstillinger"><div class="f"><label for="pre">Start fra et eksempel</label><select id="pre"></select></div><div id="ctl"></div><div id="las"></div></aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="geo.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>
