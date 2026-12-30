@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Laserbyen</title>
-<meta name="claude:search" content="Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Man vælger hus, rækkehuse, kirke, signalpost, remise, drejeskive, bro, perron eller hegn, justerer mål, flytter vinduer og døre på facaden og ser bygningen i 3D. Delene lægges på plader og hentes som SVG eller DXF med samlenumre. Lys krydsfinerfarve med rødt og mørkegrønt. Papercraft and laser cut model railway building generator.">
+<meta name="claude:search" content="Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Man vælger hus, byg selv-hus med fløje og tårne, rækkehuse, kirke, signalpost, remise, drejeskive, bro, perron eller hegn, justerer mål, flytter vinduer og døre på facaden og ser bygningen i 3D. Delene lægges på plader og hentes som SVG eller DXF med samlenumre. Lys krydsfinerfarve med rødt og mørkegrønt. Papercraft and laser cut model railway building generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1714);--ink:light-dark(#1c1915,#f3ece0);--mut:light-dark(#5f574c,#b8ad9c);--wood:light-dark(#e9c88f,#4a3822);--line:light-dark(#ddd3c2,#40382e);--red:light-dark(#cf2318,#ff6a58);--grn:light-dark(#1f4a3c,#9fd3bd);--ong:light-dark(#fff,#10241d);--soft:light-dark(#f7efdf,#26211b)}
@@ -56,7 +56,8 @@ main{display:grid;grid-template-columns:330px minmax(0,1fr);border-top:1px solid
 #fw{flex:1;min-height:240px;margin:0 12px;background:light-dark(#fffaf0,#2b241c);border-radius:6px;overflow:hidden}#fw svg{width:100%;height:100%;display:block;touch-action:none;min-height:240px}
 #fw .o{cursor:move}#fe{background:var(--bg);margin-top:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
 #fe label{display:grid;gap:2px;font-size:14px;font-weight:500;color:var(--mut)}#fe label *{color:var(--ink)}#fe input[type=checkbox]{width:24px;height:24px;margin:10px 0}#fe .w{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-@media(max-width:699px){#fw{height:52vw;flex:none}}
+#fe{max-height:46%;overflow:auto}#fe .cnt{gap:6px 24px}.cnt>div{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap}.cnt strong{min-width:46px}.st{display:flex;align-items:center;gap:6px}.st button{width:44px;padding:0;font-size:20px}.st b{min-width:18px;text-align:center}
+@media(max-width:699px){#fe{max-height:none}#fw{height:52vw;flex:none}}
 </style>
 <div class="view" id="vf" hidden><div id="fs"><select id="face" aria-label="Facade"></select><select id="scope" aria-label="Gælder for"><option value="1">Kun dette hus</option><option value="a">Alle huse</option></select><button data-add="vin">+ Vindue</button><button data-add="dor">+ Dør</button><button data-add="port">+ Port</button><button data-add="lamel">+ Lameller</button><button data-add="hul">+ Hul</button></div><div id="fw"></div><div id="fe"></div></div>
 <style>
@@ -73,6 +74,7 @@ main{display:grid;grid-template-columns:330px minmax(0,1fr);border-top:1px solid
 input[type=range]{accent-color:var(--red);height:44px;width:100%;margin:0}.f select,.f input[type=text]{grid-column:1/-1;width:100%}
 .c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.c input,#ex input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .hint{font-size:14px;color:var(--mut);margin:0 0 10px}
+.add{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 12px}#exts{border-bottom:1px solid var(--line);padding:14px 0 0}#exts h2{font-size:21px}#exts>details:last-child{border:0}#exts summary{font-size:18px!important}
 </style>
 <aside id="panel" aria-label="Indstillinger"><div class="f"><label for="pre">Start fra et eksempel</label><select id="pre"></select></div><div id="ctl"></div><div id="las"></div></aside>
 </main>

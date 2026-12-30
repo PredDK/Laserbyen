@@ -2,13 +2,14 @@
 
 Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Kører i browseren uden installation.
 
-![Laserbyen med et vinkelhus](docs/skaermbillede.png)
+![Laserbyen med et byg selv-hus](docs/skaermbillede.png)
 
 ## Hvad den laver
 
+- Byg selv-hus: et hovedhus med op til 10 fløje, udbygninger og tårne med hver deres mål, vægge, tag og vinduer
 - Huse, rækkehuse, kirker, signalposter, remiser, drejeskiver, broer, perroner, hegn og mure
 - Justerbare mål i meter, som på den rigtige bygning
-- Vinduer og døre, der trækkes på plads på hver facade
+- Antal vinduer og døre pr. etage på hver facade, og hver enkelt kan trækkes på plads. De flyttes fri af hinanden, så de ikke overlapper
 - 3D-visning og samling trin for trin med numre på delene
 - Plader i 1:1 mm som SVG og DXF, plus stykliste
 
@@ -34,6 +35,10 @@ Hvor to tagflader mødes i et indvendigt hjørne, er de skåret langs én ret li
 
 Væggene samles med fingre og tapper i 2 mm. En facadeplade i 1 mm med mønstret limes udenpå og skjuler samlingerne. Bygningen bliver derfor 1 mm større på hver udvendig side. Under "Detaljer" kan man vælge synlige samlinger i stedet.
 
+## Flange til vinduer og døre
+
+Hullet i den indvendige væg er mindre end vinduet, så vinduet ligger an mod en kant inde i facadepladen. Et vindue på 1,00 m får som standard et hul på 1,05 m i facaden og 0,80 m i væggen. Flange og luft indstilles under "Flange til vinduer og døre", og flangen kan også sættes for hver enkelt åbning. Kviste, tagrytter og førerhus har kun ét lag og derfor ingen flange.
+
 ## Før du skærer
 
 Mål pladens tykkelse med skydelære, og skær prøvestykket først. Skriv den pasning, hvor tappen sidder stramt, under "Laser og materiale".
@@ -43,6 +48,6 @@ Mål pladens tykkelse med skydelære, og skær prøvestykket først. Skriv den p
 - `geo.js`: geometri, samlinger, pladelægning, SVG og DXF
 - `data.js`: bygningstyper, indstillinger og eksempler
 - `app.js`: brugerfladen
-- `test/samling.js`: samler alle eksempler i 3D og tjekker, at ingen dele støder sammen
+- `test/samling.js`: samler alle eksempler i 3D og tjekker, at ingen dele støder sammen, og at facaderne ikke har huller
 
 Kør testen med `npm install` og derefter `npm test`.
