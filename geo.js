@@ -55,7 +55,7 @@ const F={A:'0,0 2,6 4,0|.7,2 3.3,2',B:'0,0 0,6 3,6 4,5 4,4 3,3 0,3|3,3 4,2 4,1 3
 function text(str,cx,cy,h,maxW){str=String(str).toUpperCase();let s=h/6,adv=5.4,w=str.length*adv-1.4;if(maxW&&w*s>maxW)s=maxW/w;const x0=cx-w*s/2,y0=cy-3*s,out=[];[...str].forEach((c,i)=>{const g=F[c];if(g)g.split('|').forEach(l=>out.push(l.split(' ').map(p=>{const[a,b]=p.split(',');return[x0+(i*adv+ +a)*s,y0+ +b*s]})))});return out}
 
 function build(S){NOTEX=!!S.notex;
- const t=S.t,td=S.td,fit=S.fit,M=v=>v*1000/S.scale,m=v=>v*S.scale/1000,RJ=S.rj||'skjult',tr=RJ==='skjult'?t+td:t,TAB=RJ!=='lim';
+ const t=S.t,td=S.td,fit=S.fit,M=v=>v*1000/S.scale,m=v=>v*S.scale/1000,RJ=S.rj||'skjult',tr=RJ==='skjult'?t+td:t,TAB=RJ!=='lim',HID=(S.vj||'skjult')==='skjult',SK=HID?td:0,OD=x=>SK+(x==='bindingsvaerk'?td:0);
  const parts=[],faces=[],warn=[],steps=[];let cur='',grp='';
  const p=S.p[S.type],tf=S.tf||1;
  const I={a:0,x:0,y:0,z:0};
@@ -84,20 +84,22 @@ function build(S){NOTEX=!!S.notex;
  const SN={F:'forside',R:'højre side',B:'bagside',L:'venstre side'};
  /* rygningssten: glat ryg med en rund krave ved hver samling */
  const tile=r=>r==='tegl'||r==='tagsten';
+ const REN=.5; /* halv bredde af renden i det øverste lag */
  const crest=(a,e,top,r)=>{const L=e-a,n=Math.max(1,Math.round(L/(tile(r)?4.2:9))),q=[];for(let i=0;i<n;i++){const l=a+L*i/n,w=L/n;if(tile(r)){for(let k=0;k<=4;k++)q.push([l+.05+1.1*k/4,top+.45*Math.sin(PI*k/4)]);q.push([l+w,top])}else q.push([l,top],[l+w,top])}return q};
  function roofPart(nm,poly,sk,rt,T,bo,u,v,n){const at=h=>bo.map((c,i)=>c+n[i]*h);if(!sk){add({n:nm,poly,sc:tex(rt,poly,tf),T,o:at(t),u,v,c:'roof'});return}
-  add({n:nm+', plade',poly,T,o:at(t),u,v,c:'floor'});const keep=cur;if(/Tag$/.test(cur))step(cur.replace(/Tag$/,'Tagsten'));const b=bb(sk);let f=sk;if(rt==='tegl')f=sub(sk,[eave(b[0],b[2],tf).map(q=>[q[0],q[1]+b[1]])]);add({n:nm+', '+(tile(rt)?'tagsten':'beklædning'),k:'d',poly:f,sc:tex(rt,f,tf),T,o:at(t+td),u,v,c:'roof'});step(keep)}
+  add({n:nm+', plade',poly,T,o:at(t),u,v,c:'under'});const keep=cur;if(/Tag$/.test(cur))step(cur.replace(/Tag$/,'Tagsten'));const b=bb(sk);let f=sk;if(rt==='tegl')f=sub(sk,[eave(b[0],b[2],tf).map(q=>[q[0],q[1]+b[1]])]);add({n:nm+', '+(tile(rt)?'tagsten':'beklædning'),k:'d',poly:f,sc:tex(rt,f,tf),T,o:at(t+td),u,v,c:'roof'});step(keep)}
  /* to tagflader over et rektangel W x D med rygning langs x */
  function panels(b){const{T,W,D,H,p:pt}=b,ta=Math.tan(pt),co=Math.cos(pt),si=Math.sin(pt),hip=b.roof==='hip',shed=b.roof==='shed',half=shed?D:D/2;
   for(const side of shed?['F']:['F','B']){const oe=side==='F'?b.oeF:b.oeB,Lv=(half+oe+(shed?b.oeB:0))/co,x0=-b.ogL,x1=W+b.ogR;let pl;
    if(hip)pl=[[-oe,0],[W+oe,0],[W-D/2,Lv],[D/2,Lv]];
-   else if(b.ext){const zs=[H-oe*ta,...(b.brk||[]),H+half*ta].filter(z=>z>=H-oe*ta-1e-6&&z<=H+half*ta+1e-6).sort((a,c)=>a-c),rt=[];for(let i=0;i<zs.length;i++)for(const e of[-1e-4,1e-4]){if((i===0&&e<0)||(i===zs.length-1&&e>0))continue;const z=zs[i]+e;rt.push([W+b.ext(z)-.05,((z-H)/ta+oe)/co])}pl=[[x0,0],...rt,[x0,Lv]]}
+   else if(b.ext){pl=h=>{const zs=[H-oe*ta,...(b.brk?b.brk(h):[]),H+half*ta].filter(z=>z>=H-oe*ta-1e-6&&z<=H+half*ta+1e-6).sort((a,c)=>a-c),rt=[];for(let i=0;i<zs.length;i++)for(const e of[-1e-4,1e-4]){if((i===0&&e<0)||(i===zs.length-1&&e>0))continue;const z=zs[i]+e;rt.push([W+b.ext(z,h)-.05,((z-H)/ta+oe)/co])}return[[x0,0],...rt,[x0,Lv]]}}
    else pl=R(x0,0,x1,Lv);
+   const plan=h=>ccw(typeof pl==='function'?pl(h):pl),render=h=>(b.valleys||[]).filter(q=>q.side===side).flatMap(q=>{const g=q.poly(h,y=>(y+oe)/co);return RJ==='skjult'&&h>t?off([g],REN):[g]});
    const vy=y=>(y+oe)/co,cut=[];
-   for(const h of(b.holes||[]))if(h.side===side)cut.push(R(h.x0,h.y0<-50?-1:vy(h.y0),h.x1,h.y1>half-.5?Lv+1:vy(h.y1)));
-   let sk=null;if(RJ==='skjult'){sk=sub([ccw(pl)],cut);const i=1.5;if(oe>2.2)cut.push(R(-999,-1,999,i));if(!hip){if(b.ogL>2.2)cut.push(R(x0-1,-1,x0+i,999));if(b.ogR>2.2&&!b.ext)cut.push(R(x1-i,-1,x1+1,999))}}
+   const hul=[];for(const h of(b.holes||[]))if(h.side===side){if(h.kv)hul.push(R(h.x0,vy(h.y0+t*si),h.x1,vy(h.y1)));else hul.push(R(h.x0,h.y0<-50?-1:vy(h.y0),h.x1,h.y1>half-.5?Lv+1:vy(h.y1)));cut.push(R(h.x0,h.y0<-50?-1:vy(h.y0),h.x1,h.y1>half-.5?Lv+1:vy(h.y1)))}
+   let sk=null;if(RJ==='skjult'){sk=sub([plan(t+td)],[...hul,...render(t+td)]);const i=1.5;if(oe>2.2)cut.push(R(-999,-1,999,i));if(!hip){if(b.ogL>2.2)cut.push(R(x0-1,-1,x0+i,999));if(b.ogR>2.2&&!b.ext)cut.push(R(x1-i,-1,x1+1,999))}}
    for(const s of(b.slots||[]))for(const[v,w]of s.v)cut.push(R(s.x0-fit/2,v+oe/co-w/2-fit/2,s.x1+fit/2,v+oe/co+w/2+fit/2));
-   let poly=sub([ccw(pl)],cut);
+   let poly=sub([plan(t)],[...cut,...render(t)]);
    const back=side==='B';const mirr=l=>back?l.map(q=>q.map(c=>[W-c[0],c[1]]).reverse()):l;poly=mirr(poly);if(sk)sk=mirr(sk);
    const n=back?[0,si,co]:[0,-si,co],bo=back?[W,D+oe,H-oe*ta]:[0,-oe,H-oe*ta];
    roofPart(b.nm+(shed?'':side==='F'?' for':' bag'),poly,sk,b.rtex,T,bo,back?nX:X,back?[0,-co,si]:[0,co,si],n)}
@@ -109,21 +111,21 @@ function build(S){NOTEX=!!S.notex;
    if(s1-s0>.7&&b.comb!==false)for(const[x,y,a,c]of[[-oe,-oe,1,1],[W+oe,-oe,-1,1],[W+oe,D+oe,-1,-1],[-oe,D+oe,1,-1]]){const u=[a*Math.SQRT1_2,c*Math.SQRT1_2,0],nn=[c*Math.SQRT1_2,-a*Math.SQRT1_2,0],P=(l,s)=>[l*Lx-s*Lz,l*Lz+s*Lx];const top=crest(0,len-end,s1,b.rtex);step(b.sk||cur);
     add({n:'Gratsten',k:'d',poly:[ccw([[0,s0],...top,[len-end,s0]].map(q=>P(...q)))],T,o:[x+nn[0]*td/2,y+nn[1]*td/2,H-oe*ta],u:a*c>0?u:u,v:Z,c:tile(b.rtex)?'roof':'trim'})}}
   /* rygningskam */
-  if(!shed&&b.comb!==false){const z=H+half*ta,a=hip?D/2:-b.ogL,e=hip?W-D/2:b.ext?W+b.ext(z)-.1:W+b.ogR,kp=cur;if(RJ==='skjult'&&/Tag$/.test(cur))step(cur.replace(/Tag$/,'Tagsten'));
-   for(const k of tile(b.rtex)?[0,1,-1]:[0]){const h0=(Math.abs(k)+.5)*td/ta+.06,top=tr*co+(k?.35:.75);if(top-h0<.7||e-a<5)continue;const q=ccw([[a,z+h0],...crest(a,e,z+top,b.rtex),[e,z+h0]]);
+  if(!shed&&b.comb!==false){const z=H+half*ta,a=hip?D/2:-b.ogL,e=hip?W-D/2:b.ext?W+(b.cend?b.cend(z):b.ext(z,0))-.1:W+b.ogR,kp=cur;if(RJ==='skjult'&&/Tag$/.test(cur))step(cur.replace(/Tag$/,'Tagsten'));
+   for(const k of tile(b.rtex)?[0,1,-1]:[0]){const h0=(Math.abs(k)+.5)*td/ta+.06,top=tr*co+(k?.35:.75);if(top-h0<.7||e-a<5)continue;const e2=k&&b.ext?e-2:e,q=ccw([[a,z+h0],...crest(a,e2,z+top,b.rtex),[e2,z+h0]]);
     add({n:k?'Rygning side':'Rygning',k:'d',poly:sub([q],(b.gaps||[]).map(g=>R(g[0]-.15,z-9,g[1]+.15,z+30))),T,o:[0,D/2-td/2+k*td,0],u:X,v:Z,c:tile(b.rtex)?'roof':'trim'})}step(kp)}}
  const slopeTabs=(L,n)=>n===3?[.18,.5,.82].map(f=>[L*f,Math.min(6,L*.18)]):[.3,.74].map(f=>[L*f,Math.min(6,L*.22)]);
 
  /* hoved-byggesten: kasse med vægge, dæk, tag */
  function body(b){
-  const{T,W,D}=b;let H=b.H;const pt=b.p||0,ta=Math.tan(pt),co=Math.cos(pt),si=Math.sin(pt),roof=b.roof,om=b.omit,par=b.par||0,key=b.keys||['x'],sm=b.sm||{F:'F',R:'R',B:'B',L:'L'};
+  const{T,W,D}=b;let H=b.H;const bl=s=>s===b.omit||(b.blind||[]).includes(s),lid=b.lid&&HID;if(lid)H-=t;const butt=b.butt&&HID,od=OD(b.tex),skin=HID&&!butt;if(!lid&&(b.roof==='gable'||b.roof==='shed')&&!b.vcut){if(!bl('L'))b.ogL=Math.max(b.ogL||0,od);if(!bl('R'))b.ogR=Math.max(b.ogR||0,od)}const pt=b.p||0,ta=Math.tan(pt),co=Math.cos(pt),si=Math.sin(pt),roof=b.roof,om=b.omit,par=b.par||0,key=b.keys||['x'],sm=b.sm||{F:'F',R:'R',B:'B',L:'L'};
   const isG=roof==='gable'||roof==='step',zr=H+D/2*ta,fr=FR(W,D),sides=['F','B','L','R'].filter(s=>s!==om);
-  const ov=b.tex==='bindingsvaerk',tx=ov?'':b.tex;grp=b.name;
+  const ov=b.tex==='bindingsvaerk',tx=ov?'':b.tex;const xt=s=>skin&&!bl(s)?td:0;grp=b.name;
   const planeZ=y=>isG?H+Math.min(y,D-y)*ta:roof==='shed'?H+y*ta:H;
   /* dæk */
   const decks=[];if(b.base!==false)decks.push({z:0,n:'Bund',base:1});
   if(b.deck&&b.fl)b.fl.forEach((z,i)=>{if(z-t>t+4&&z<H-(roof==='flat'?par+t+4:-.01))decks.push({z:z-t,n:i===b.fl.length-1&&b.attic?'Loft':'Etagedæk'})});
-  if(roof==='flat')decks.push({z:H-par-t,n:'Fladt tag',roof:1});
+  if(roof==='flat')decks.push({z:lid?H:H-par-t,n:'Fladt tag',roof:1});
   const attic=decks.find(d=>d.n==='Loft');
   /* vægomrids */
   const Hs={F:H,B:roof==='shed'?H+(D-t)*ta:H};
@@ -150,7 +152,7 @@ function build(S){NOTEX=!!S.notex;
   /* huller, samlinger */
   const cut={F:[],B:[],L:[],R:[]},plus={F:[],B:[],L:[],R:[]};
   for(const s of sides)for(const o of ops[s])cut[s].push(...(S.direct&&!isD(o)&&o.k!=='hul'?panes(o):[shape(o)]));
-  const corner=(a,as,b2,bs,h)=>{let n=Math.max(3,Math.round(h/7));if((n%2===0)!==(roof==='step'))n++;for(let i=0;i<n;i++){const own=i%2,sd=own?a:b2,q=own?as:bs;const z0=i?h*i/n-fit/2:-1,z1=i<n-1?h*(i+1)/n+fit/2:h+(own?1:t*ta+2);cut[sd].push(R(q<1?-1:q-t,z0,q<1?t:q+1,z1))}};
+  const corner=(a,as,b2,bs,h)=>{if(butt){cut[b2].push(R(bs<1?-1:bs-t,-99,bs<1?t+.05:bs+1,999));return}let n=Math.max(3,Math.round(h/7));if((n%2===0)!==(roof==='step'))n++;for(let i=0;i<n;i++){const own=i%2,sd=own?a:b2,q=own?as:bs;const z0=i?h*i/n-fit/2:-1,z1=i<n-1?h*(i+1)/n+fit/2:h+(own?1:t*ta+2);cut[sd].push(R(q<1?-1:q-t,z0,q<1?t:q+1,z1))}};
   if(om!=='L'){corner('F',0,'L',D,Hs.F);corner('B',W,'L',0,Hs.B)}
   if(om!=='R'){corner('F',W,'R',0,Hs.F);corner('B',0,'R',D,Hs.B)}
   for(const s of sides)for(const x of((b.xslots||{})[s]||[]))cut[s].push(R(x[0]-fit/2,x[1]-fit/2,x[2]+fit/2,x[3]+fit/2));
@@ -159,10 +161,10 @@ function build(S){NOTEX=!!S.notex;
   const rooms=[];const wx=[];if(b.nw&&b.deck){const av=[...ops.F.map(o=>[o.x-o.w/2-1,o.x+o.w/2+1]),...ops.B.map(o=>[W-o.x-o.w/2-1,W-o.x+o.w/2+1])];for(let i=1;i<=b.nw;i++){const q=avoid(W*i/(b.nw+1),t/2,av,t+6,W-t-6);if(q!=null&&!wx.some(c=>Math.abs(c-q)<t+4))wx.push(q)}wx.sort((a,c)=>a-c)}
   const x1i=om==='R'?W:W-t;
   decks.forEach((d,di)=>{let poly=[R(t+.05,t+.05,om==='R'?W-.05:W-t-.05,D-t-.05)];const add2=[];
-   for(const s of sides){const L=fr[s].L,av=ops[s].filter(o=>o.z-1<d.z+t&&o.z+o.h+1>d.z).map(o=>[o.x-o.w/2-.8,o.x+o.w/2+.8]);for(const x of((b.xslots||{})[s]||[]))av.push([x[0]-1.2,x[2]+1.2]);
+   if(!butt&&!(lid&&d.roof))for(const s of sides){if(HID&&(b.blind||[]).includes(s))continue;const L=fr[s].L,av=ops[s].filter(o=>o.z-1<d.z+t&&o.z+o.h+1>d.z).map(o=>[o.x-o.w/2-.8,o.x+o.w/2+.8]);for(const x of((b.xslots||{})[s]||[]))av.push([x[0]-1.2,x[2]+1.2]);
     for(const[c,w]of tabs(L,av,t+2.5)){const top=(s==='F'||s==='B'?Hs[s]:H)-(d.z+t)<1.6?d.z+t+99:d.z+t+fit/2;cut[s].push(R(c-w/2-fit/2,d.base?-1:d.z-fit/2,c+w/2+fit/2,Math.min(top,(s==='F'||s==='B')?top:d.z+t+fit/2)));
      const a=c-w/2,e=c+w/2;add2.push(s==='F'?R(a,0,e,t+.5):s==='B'?R(W-e,D-t-.5,W-a,D):s==='R'?R(W-t-.5,a,W,e):R(0,D-e,t+.5,D-a))}}
-   poly=uni(poly,...add2.map(q=>[q]));const hs=[];
+   if(lid&&d.roof){const e=s=>bl(s)?0:td+.4;poly=[R(-e('L'),-e('F'),W+e('R'),D+e('B'))]}poly=uni(poly,...add2.map(q=>[q]));const hs=[];
    if(!d.roof&&d.n!=='Loft')for(const x of wx)for(const f of[.3,.75])hs.push(R(x-t/2-fit/2,D*f-3-fit/2,x+t/2+fit/2,D*f+3+fit/2));
    if(S.led&&!d.roof&&W>16&&D>16){const e=[t,...wx,x1i];for(let i=1;i<e.length;i++)if(e[i]-e[i-1]>S.led+5)hs.push(circ((e[i]+e[i-1])/2,D/2,S.led/2));if(W>30&&D>26&&S.cable)hs.push(circ(t+6.5,D-t-6.5,2.5))}
    for(const q of(b.ds||[]))if(d.roof||b.dsBase)hs.push(q);
@@ -173,7 +175,7 @@ function build(S){NOTEX=!!S.notex;
   /* spær og tagtapper */
   const slots=[],holes=[...(b.holes||[])];
   if(isG||roof==='shed'||roof==='hip'){
-   const L=(roof==='shed'?D:D/2)/co,tv0=b.tabs===false||!TAB?[]:slopeTabs(L,roof==='shed'?3:2),hit=(x0,x1,v,w,side)=>holes.some(h=>h.side===side&&x1>h.x0-.5&&x0<h.x1+.5&&v*co-w/2<h.y1+1&&v*co+w/2>h.y0-1);
+   const L=(roof==='shed'?D:D/2)/co,tv0=b.tabs===false||!TAB?[]:slopeTabs(L,roof==='shed'?3:2),hit=(x0,x1,v,w,side)=>holes.some(h=>h.side===side&&x1>h.x0-.5&&x0<h.x1+.5&&v*co-w/2<h.y1+1&&v*co+w/2>h.y0-1)||(b.valleys||[]).some(q=>q.side===side&&x1>q.x0-9&&x0<q.x1+9&&v*co-w/2-1.5<Math.max(q.line(x0,t),q.line(x1,t)));
    const mk=(x0,x1,side)=>tv0.filter(([v,w])=>!hit(x0,x1,v,w,side)&&!hit(x0,x1,v,w,'F')&&!(roof!=='shed'&&hit(x0,x1,v,w,'B')));
    const tabP=(v,w,mir)=>{const q=[[v-w/2,-.4],[v+w/2,-.4],[v+w/2,t],[v-w/2,t]].map(([a,n])=>[a*co-n*si,H+a*si+n*co]);return ccw(mir?q.map(c=>[D-c[0],c[1]]):q)};
    if(roof!=='step'&&roof!=='hip')for(const s of['L','R'])if(s!==om){const x0=s==='L'?0:W-t,vs=mk(x0,x0+t);slots.push({x0,x1:x0+t,v:vs});for(const[v,w]of vs){if(roof==='shed')plus[s].push(tabP(v,w,s==='L'));else plus[s].push(tabP(v,w),tabP(v,w,true))}}
@@ -192,58 +194,69 @@ function build(S){NOTEX=!!S.notex;
    if(b.sur&&!nb)for(const o of ops[s])if(o.k!=='hul'){const sh=shape(o),wd=b.sur==='ramme'?1.2:2.1,of=off([sh],wd);sur.push(...of);if(b.sur==='ramme')sc.push(...of.map(c=>[...c,c[0]]));else{sc.push(...of.map(c=>[...c,c[0]]));let acc=0;for(let i=0;i<sh.length;i++){const a=sh[i],c=sh[(i+1)%sh.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]),nx=(c[1]-a[1])/l,ny=-(c[0]-a[0])/l;for(let q=1.5-acc;q<l;q+=1.5){const x=a[0]+(c[0]-a[0])*q/l,y=a[1]+(c[1]-a[1])*q/l;sc.push([[x+nx*.05,y+ny*.05],[x+nx*wd,y+ny*wd]])}acc=(acc+l)%1.5}}}
    const segs=[];for(const l of sc)for(let i=1;i<l.length;i++)segs.push([l[i-1],l[i]]);
    const lines=nb?[]:[...clip(segs,poly),...tex(tx,sub(poly,sur),tf)];
-   step(b.pre+(b.vcut?'Tagrytter':'Bund og vægge'));add({n:'Væg '+SN[sm[s]],poly,sc:lines,T,o:f.o,u:f.u,v:f.v,c:b.col||'wall'});
-   ops[s].forEach(o=>{step(b.pre+'Vinduer og døre');insert(o,'',T,f,f.n);if(o.sh&&!isD(o)){const w=o.w/2,xs=[-1,1].map(q=>o.x+q*(o.w/2+w/2+.4)),no=x=>x-w/2<.2||x+w/2>f.L-.2||ops[s].some(k=>k!==o&&o.z<k.z+k.h&&k.z<o.z+o.h&&Math.abs(k.x-x)<(k.w+w)/2+.3+(k.sh&&!isD(k)?k.w/2+.4:0))||(b.zones||[]).some(z=>z.side===s&&o.z<z.z&&x+w/2>z.x0-.5&&x-w/2<z.x1+.5);if(xs.some(no)){warn.push(b.name+': skodder er udeladt, hvor der ikke er plads mellem vinduerne');return}for(const x of xs){const r=R(x-w/2,o.z,x+w/2,o.z+o.h);const ins=off([r],-.7);add({n:'Skodde',k:'d',poly:[r],sc:[...ins.map(c=>[...c,c[0]]),...tex('klink',ins,.6)],T,o:f.o.map((c,i)=>c+f.n[i]*(td+(ov?td:0))),u:f.u,v:f.v,c:'shut'})}}});
-   if(ov&&!nb){const L=f.L,bw=Math.max(1.5,M(.15)),bs=[],low=td*ta+.15,ht=s==='F'||s==='B'?Hs[s]-low:H-low;const po=[0,L-bw];for(const o of ops[s]){po.push(o.x-o.w/2-bw,o.x+o.w/2);bs.push(R(o.x-o.w/2-bw,o.z-bw,o.x+o.w/2+bw,o.z),R(o.x-o.w/2-bw,o.z+o.h,o.x+o.w/2+bw,o.z+o.h+bw))}
+   const sides2={F:['L','R'],R:['F','B'],B:['R','L'],L:['B','F']}[s],eS=s==='F'||s==='B',xa=eS?xt(sides2[0]):0,xb=eS?xt(sides2[1]):0,secs=(b.zones||[]).filter(z=>z.side===s&&z.sec).flatMap(z=>z.sec),topS=s==='B'&&roof==='shed'?H+D*ta-.05:H-(roof==='flat'?0:od*ta+.08);
+   step(b.pre+(b.vcut?'Tagrytter':'Bund og vægge'));
+   if(skin&&!nb){add({n:'Væg '+SN[sm[s]],poly,T,o:f.o,u:f.u,v:f.v,c:roof==='step'||roof==='flat'?b.col||'wall':'floor'});
+    let g=eS||roof==='hip'?[R(-xa,0,f.L+xb,topS)]:out[s];g=sub(g,[...ops[s].filter(o=>!(b.zones||[]).some(z=>z.pass&&z.side===s&&o.k==='hul'&&o.x>z.x0&&o.x<z.x1)).map(shape)]);if(secs.length)g=sub(g,secs);
+    step(b.pre+'Facader');add({n:'Facade '+SN[sm[s]],k:'d',poly:g.filter(q=>Math.abs(area(q))>.5),sc:[...clip(segs,g),...tex(tx,sub(g,sur),tf)],T,o:f.o.map((c,i)=>c+f.n[i]*td),u:f.u,v:f.v,c:b.col||'wall'})}
+   else add({n:'Væg '+SN[sm[s]],poly,sc:lines,T,o:f.o,u:f.u,v:f.v,c:b.col||'wall'});
+   ops[s].forEach(o=>{step(b.pre+'Vinduer og døre');insert(o,'',T,f,f.n);if(o.sh&&!isD(o)){const w=o.w/2,xs=[-1,1].map(q=>o.x+q*(o.w/2+w/2+.4)),no=x=>x-w/2<.2||x+w/2>f.L-.2||ops[s].some(k=>k!==o&&o.z<k.z+k.h&&k.z<o.z+o.h&&Math.abs(k.x-x)<(k.w+w)/2+.3+(k.sh&&!isD(k)?k.w/2+.4:0))||(b.zones||[]).some(z=>z.side===s&&o.z<z.z&&x+w/2>z.x0-.5&&x-w/2<z.x1+.5);if(xs.some(no)){warn.push(b.name+': skodder er udeladt, hvor der ikke er plads mellem vinduerne');return}for(const x of xs){const r=R(x-w/2,o.z,x+w/2,o.z+o.h);const ins=off([r],-.7);add({n:'Skodde',k:'d',poly:[r],sc:[...ins.map(c=>[...c,c[0]]),...tex('klink',ins,.6)],T,o:f.o.map((c,i)=>c+f.n[i]*(td+od)),u:f.u,v:f.v,c:'shut'})}}});
+   if(ov&&!nb){const L=f.L,bw=Math.max(1.5,M(.15)),bs=[],low=(skin?2:1)*td*ta+.15,ht=s==='F'||s==='B'?Hs[s]-low:H-low;const po=[0,L-bw];for(const o of ops[s]){po.push(o.x-o.w/2-bw,o.x+o.w/2);bs.push(R(o.x-o.w/2-bw,o.z-bw,o.x+o.w/2+bw,o.z),R(o.x-o.w/2-bw,o.z+o.h,o.x+o.w/2+bw,o.z+o.h+bw))}
      po.sort((a,c)=>a-c);const all=[];po.forEach((x,i)=>{if(i){const g=x-po[i-1];const n=Math.floor(g/M(1.25));for(let k=1;k<n;k++)all.push(po[i-1]+g*k/n)}all.push(x)});const mx=isG?zr:roof==='shed'?H+D*ta:H;
      for(const x of all)bs.push(R(x,0,x+bw,s==='F'||s==='B'?ht:mx));
      for(const z of[0,...(b.fl||[]).map(z=>z-bw),ht-bw])if(z<ht)bs.push(R(0,z,L,z+bw));
      const lv=[0,...(b.fl||[]).filter(z=>z<ht-8),ht];for(let i=1;i<lv.length;i++){const a=lv[i-1],e=lv[i],w=Math.min(M(1.3),L*.2);const dg=(x0,x1)=>{const l=Math.hypot(x1-x0,e-a),nx=(e-a)/l*bw/2,ny=(x1-x0)/l*bw/2;return ccw([[x0-nx,a+ny],[x0+nx,a-ny],[x1+nx,e-ny],[x1-nx,e+ny]])};bs.push(dg(w,bw/2),dg(L-w,L-bw/2))}
      let g=uni(...bs.map(q=>[q]));if(isG||roof==='shed')if(s==='L'||s==='R'){g=uni(g,sub(out[s],off(out[s],-bw)));if(zr-H>14)g=uni(g,[R(0,H+(zr-H)*.45,L,H+(zr-H)*.45+bw)])}
      g=isec(g,s==='F'||s==='B'||roof==='hip'?[R(0,0,L,ht)]:[ccw(roof==='step'?[[0,0],[D,0],[D,H],[D/2,zr],[0,H]]:out[s][0])]);
-     g=sub(g,[...ops[s].map(shape),...(b.zones||[]).filter(z=>z.side===s).map(z=>R(z.x0-td-.1,-1,z.x1+td+.1,z.z+.3))]);
-     step(b.pre+'Bindingsværk');add({n:'Bindingsværk '+SN[sm[s]],k:'d',poly:g.filter(q=>Math.abs(area(q))>1),T,o:f.o.map((c,i)=>c+f.n[i]*td),u:f.u,v:f.v,c:'timber'})}}
+     if(skin){const hx=H-2*td*ta-.15;const zq=(n,end)=>(b.zones||[]).some(z=>z.side===n&&z.sec&&(end?z.x1>fr[n].L-1:z.x0<1)),pv={F:'L',R:'F',B:'R',L:'B'}[s],nx={F:'R',R:'B',B:'L',L:'F'}[s];if(!bl(pv)&&!zq(pv,1))g=uni(g,[R(-td,0,.1,hx)]);if(!bl(nx)&&!zq(nx,0))g=uni(g,[R(L-.1,0,L+td,hx)])}g=sub(g,ops[s].map(shape));{const q=(b.zones||[]).filter(z=>z.side===s&&z.sec).flatMap(z=>z.sec);if(q.length)g=sub(g,q)}
+     step(b.pre+'Bindingsværk');add({n:'Bindingsværk '+SN[sm[s]],k:'d',poly:g.filter(q=>Math.abs(area(q))>1),T,o:f.o.map((c,i)=>c+f.n[i]*od),u:f.u,v:f.v,c:'timber'})}}
   if(b.auto)faces.slice(-sides.length).forEach(f=>f.dim=[W,D]);
   /* tag */
-  if(roof!=='flat'&&roof!=='none'){step(b.pre+(b.vcut?'Tagrytter':'Tag'));const sg=roof==='step';panels({T,W,D,H,p:pt,roof,oeF:b.oeF||0,oeB:b.oeB||0,ogL:sg?-t:b.ogL||0,ogR:om==='R'?0:sg?-t:b.ogR||0,holes,slots,gaps:b.gaps,ext:om==='R'?(b.ext||(()=>0)):null,brk:b.brk,rtex:b.rtex,nm:'Tag',comb:b.comb})}
+  if(roof!=='flat'&&roof!=='none'){step(b.pre+(b.vcut?'Tagrytter':'Tag'));const sg=roof==='step';panels({T,W,D,H,p:pt,roof,oeF:b.oeF||0,oeB:b.oeB||0,ogL:sg?-t:b.ogL||0,ogR:om==='R'?0:sg?-t:b.ogR||0,holes,valleys:b.valleys,slots,gaps:b.gaps,ext:om==='R'?(b.ext||(()=>0)):null,brk:b.brk,rtex:b.rtex,nm:'Tag',comb:b.comb})}
  }
+ const zs0=(a,b,f)=>[f(a),f(b)].sort((x,y)=>x-y);
+ /* tværsnit af en tilbygning, som facadepladen skal gå uden om */
+ function section([a,b],H,tn,p,o1,o2,od){const c=(a+b)/2,h=tr/Math.cos(p)+.15,o=Math.max(o1,o2)+tr*Math.sin(p)+.2,zr=H+(b-a)/2*tn;return uni([R(a-od-.08,-5,b+od+.08,H)],[ccw([[a-o,H-o*tn-.1],[c,zr-.1],[b+o,H-o*tn-.1],[b+o,H-o*tn+h],[c,zr+h],[a-o,H-o*tn+h]])],[R(c-1.5*td-.2,zr-1,c+1.5*td+.2,zr+tr*Math.cos(p)+1.4)])}
  /* udbygning vinkelret på en tagfods-side */
  function wing(mb,w){const ta=Math.tan(mb.p||0),co=Math.cos(mb.p||0),si=Math.sin(mb.p||0),W=mb.W,D=mb.D,flat=mb.roof==='flat'||(mb.roof==='shed'&&w.side==='B'),H=flat?(mb.roof==='shed'?mb.H+(D-t)*ta:mb.H):mb.H,oe=flat?0:w.side==='F'?mb.oeF:mb.oeB;
   const H2=Math.min(w.H,H),zmax=flat?H-tr*1.6-1.5:mb.H+(mb.roof==='shed'?D:D/2)*ta-.6;let tw=Math.min(Math.tan(w.p),(zmax-H2)/(w.w/2));if(tw<.12)tw=.12;const pw=Math.atan(tw),zt=H2+w.w/2*tw+tr/Math.cos(pw)+1.6,low=flat||zt<H-oe*ta-.2;
-  const x0=Math.max(0,Math.min(W-w.w,w.x0)),x1=x0+w.w;
-  const ext=z=>{if(low)return 0;if(z<H2)return z+tr/Math.cos(pw)<H-oe*ta-.3?0:-oe-tr*si-.3;return Math.max(0,(z-H-tr/co)/ta)};
+  const kx=mb.roof==='step'?t+1.1:0,x0=Math.max(kx,Math.min(W-w.w-kx,w.x0)),x1=x0+w.w;
+  const cw=Math.cos(pw),sw=Math.sin(pw),tk=Math.hypot(tw/ta,1/cw)*cw;
+  /* h = lagets overside. Fladernes oversider mødes i én ret linje, og det øverste lag trækkes lidt tilbage til en rende */
+  const yv=(z,h)=>(z+h*cw-H-h/co)/ta,ext=(z,h)=>{if(low)return 0;const y=yv(z,h);if(y>=-oe-h*si-1e-3)return y-(RJ==='skjult'&&h>t?REN*tk:0);return z+tr/cw<H-oe*ta-.3?0:-oe-tr*si-.3};
+  const brk=h=>low?[]:[H+h/co-h*cw+(-oe-h*si)*ta,H-oe*ta-.3-tr/cw];
   const ez=[];const dz=[0,...(mb.fl||[]).map(z=>z-t),...(w.fl||[]).map(z=>z-t)];for(let z=t+3;z<H2-7&&ez.length<4;z+=2)if(!dz.some(d=>z<d+t+1.5&&z+5>d-1.5)){ez.push([z,z+5]);z+=Math.max(9,H2*.3)}
   mb.xslots=mb.xslots||{};(mb.xslots[w.side]=mb.xslots[w.side]||[]);const sx=w.side==='F'?x=>x:x=>W-x;
   for(const[a,c]of ez)for(const q of[[x0,x0+t],[x1-t,x1]]){if(q[0]<t+1||q[1]>W-t-1)continue;const s=q.map(sx).sort((a,b)=>a-b);mb.xslots[w.side].push([s[0],a,s[1],c])}
-  const nm=Math.max(tr*Math.sin(pw),w.b&&w.b.tex==='bindingsvaerk'?td:0)+.2;const zs=[sx(x0),sx(x1)].sort((a,b)=>a-b);(mb.zones=mb.zones||[]).push({side:w.side,x0:zs[0],x1:zs[1],z:low?zt:H,pass:1,pz:w.pz||0,ps:w.ps});
-  if(!low)(mb.holes=mb.holes||[]).push({side:w.side,x0:x0-nm,x1:x1+nm,y0:-99,y1:tr*si+.05});
+  const zs=[sx(x0),sx(x1)].sort((a,b)=>a-b);(mb.zones=mb.zones||[]).push({side:w.side,x0:zs[0],x1:zs[1],sec:section(zs0(x0,x1,sx),H2,tw,pw,w.b.oeF||0,w.b.oeB||0,OD(w.b.tex),sx(x0)>sx(x1)),z:low?zt:H,pass:1,pz:w.pz||0,ps:w.ps});
+  const ow=w.b.oeF||0;if(!low)(mb.valleys=mb.valleys||[]).push({side:w.side,x0,x1,line:(x,h)=>(H2+Math.min(x-x0,x1-x)*tw+h/cw-H-h*co)/ta,poly:(h,v)=>{const q=(d)=>v((H2+d*tw+h/cw-H-h*co)/ta),a=-ow-h*sw;return ccw([[x0+a,-500],[x1-a,-500],[x1-a,q(a)],[(x0+x1)/2,q(w.w/2)],[x0+a,q(a)]])}});
   if(!low)(mb.gapT=mb.gapT||[]);
   const L=w.l,T=comp(mb.T,w.side==='F'?{a:PI/2,x:x1,y:-L,z:0}:{a:-PI/2,x:x0,y:D+L,z:0});
-  return{...w.b,T,W:L,D:w.w,H:H2,p:pw,roof:'gable',omit:'R',ext,brk:[H2,H+tr/co],endTabs:ez,noT:w.side==='F'?{F:x1>W-t-1,B:x0<t+1}:{F:x0<t+1,B:x1>W-t-1},sm:w.side==='F'?{F:'R',L:'F',B:'L'}:{F:'L',L:'B',B:'R'}}}
+  return{...w.b,T,W:L,D:w.w,H:H2,p:pw,roof:'gable',omit:'R',ext,brk,cend:low?()=>0:z=>Math.max(0,(z-H-tr/co)/ta-.3),endTabs:ez,noT:w.side==='F'?{F:x1>W-t-1,B:x0<t+1}:{F:x0<t+1,B:x1>W-t-1},sm:w.side==='F'?{F:'R',L:'F',B:'L'}:{F:'L',L:'B',B:'R'}}}
  function dormer(mb,d){const ta=Math.tan(mb.p),co=Math.cos(mb.p),si=Math.sin(mb.p),half=mb.roof==='shed'?mb.D:mb.D/2,zrm=mb.H+half*ta,w=d.w,yd=d.y,zb=y=>mb.H+y*ta,zt=y=>zb(y)+tr/co;const Hd=Math.min(zt(yd)+d.h,zrm-1.5),tw=Math.max(.1,Math.min(Math.tan(d.p),(zrm-.5-Hd)/(w/2))),pd=Math.atan(tw),X2=(Hd-mb.H-tr/co)/ta-yd;if(X2<t+2)return;
-  const x0=d.x0,x1=x0+w;(mb.holes=mb.holes||[]).push({side:d.side,x0:x0-.08,x1:x1+.08,y0:yd,y1:yd+X2+tr*si+.1});
+  const x0=d.x0,x1=x0+w;(mb.holes=mb.holes||[]).push({kv:1,side:d.side,x0:x0-.08,x1:x1+.08,y0:yd,y1:yd+X2+tr*si+.1});
   const T=comp(mb.T,d.side==='F'?{a:PI/2,x:x1,y:yd,z:0}:{a:-PI/2,x:x0,y:mb.D-yd,z:0});
   return()=>{grp='Kviste';step('Kviste');const z0=zb(yd),fo=ccw([[0,z0],[w,z0],[w,Hd],[w/2,Hd+w/2*tw],[0,Hd]]);const o={k:'vin',s:d.s,c:2,r:2,x:w/2,w:w-2*t-1.6,z:zt(yd)+1.2,h:Hd-zt(yd)-2.6};let poly=[fo];const f={o:[0,w,0],u:nY,v:Z,n:nX};
    if(o.w>2&&o.h>2){poly=sub(poly,S.direct?panes(o):[shape(o)]);insert(o,'i kvist',T,f,nX)}
    add({n:'Kvist front',poly,sc:tex(d.tex,poly,tf),T,o:f.o,u:f.u,v:f.v,c:'wall'});
    const ck=[[t+.05,zb(yd+t)],[X2,zb(yd+X2)],[X2,Hd],[t+.05,Hd]];
    add({n:'Kvist side',poly:[ccw(ck)],T,o:[0,0,0],u:X,v:Z,c:'wall'});add({n:'Kvist side',poly:[ccw(ck.map(c=>[-c[0],c[1]]))],T,o:[0,w,0],u:nX,v:Z,c:'wall'});
-   panels({T,W:0,D:w,H:Hd,p:pd,roof:'gable',oeF:M(.15),oeB:M(.15),ogL:M(.2),ogR:0,ext:z=>(z-mb.H-tr/co)/ta-yd,rtex:mb.rtex,nm:'Kvisttag',comb:false})}}
+   panels({T,W:0,D:w,H:Hd,p:pd,roof:'gable',oeF:M(.15),oeB:M(.15),ogL:M(.2),ogR:0,ext:z=>(z-mb.H-tr/co)/ta-yd,rtex:mb.rtex,nm:'Kvisttag',cend:z=>(z-mb.H-tr/co)/ta-yd-.3})}}
  function chimney(mb,c){const ta=Math.tan(mb.p||0),co=Math.cos(mb.p||0),D=mb.D,flat=mb.roof==='flat',zt=y=>flat?mb.H-(mb.par||0):mb.roof==='shed'?mb.H+y*ta+tr/co:mb.H+Math.min(y,D-y)*ta+tr/co,n=Math.max(2,Math.round(c.w/t)),w=n*t,y0=c.y-c.d/2,y1=c.y+c.d/2,top=(flat?mb.H:mb.roof==='shed'?zt(y1):mb.H+D/2*ta+tr/co)+c.h,x0=c.x-w/2;
   (mb.gaps=mb.gaps||[]).push([x0,x0+w]);const pf=[[y0,zt(y0)],...(!flat&&mb.roof!=='shed'&&y0<D/2&&y1>D/2?(mb.roof!=='hip'&&c.d/2>tr*Math.sin(mb.p)+.6?[-1,0,1].map(q=>[D/2+q*tr*Math.sin(mb.p),q?zt(D/2+q*tr*Math.sin(mb.p)):mb.H+D/2*ta+.12]):[[D/2,zt(D/2)]]):[]),[y1,zt(y1)],[y1,top],[y0,top]];
   return()=>{grp='Skorsten';step('Skorstene');for(let i=0;i<n;i++)add({n:'Skorsten lag',poly:[ccw(pf)],sc:i===n-1||i===0?tex('mursten',[ccw(pf)],tf*.8):[],T:mb.T,o:[x0+(i+1)*t,0,0],u:Y,v:Z,c:'brick'});
    add({n:'Skorsten krone',k:'d',poly:sub([R(x0-.7,y0-.7,x0+w+.7,y1+.7)],[R(c.x-1,c.y-1,c.x+1,c.y+1)]),T:mb.T,o:[0,0,top+td],u:X,v:Y,c:'trim'})}}
  function stair(T,h,w,run,rise){const n=Math.max(1,Math.round(h/rise)),r=h/n,q=[[0,0],[0,h]];for(let i=0;i<n;i++)q.push([run*(i+1),h-r*i],[run*(i+1),h-r*(i+1)]);if(h>18){q[0]=[0,h-r*1.8-1];q.push([run*(n-1.6),0])}const k=Math.max(1,Math.round(w/t));for(let i=0;i<k;i++)add({n:'Trappe lag',poly:[ccw(q)],T,o:[0,i*t,0],u:X,v:Z,c:'base'});return{w:k*t,L:run*n}}
  function rail(L,h,dz=0,kind){const s=.9,n=Math.max(1,Math.round(L/(kind==='stakit'?2.4:9))),q=[],Zq=x=>dz*x/L;for(let i=0;i<=n;i++){const x=(L-s)*i/n;q.push([[x,Zq(x)],[x+s,Zq(x+s)],[x+s,Zq(x+s)+h+(kind==='stakit'?.6:0)],[x,Zq(x)+h+(kind==='stakit'?.6:0)]])}for(const f of kind==='stakit'?[.2,.8]:[.5,1]){const z=h*f;q.push([[0,z-s],[L,dz+z-s],[L,dz+z],[0,z]])}return uni(...q.map(c=>[ccw(c)]))}
- function sign(T,f,str,x,z,h,ov){if(!str)return;const w=Math.min(f.L-4,str.length*h*.62+3);step('Skilte og detaljer');grp='Skilt';const r=R(x-w/2,z-h/2,x+w/2,z+h/2);add({n:'Skilt',k:'d',poly:[r],sc:[...off([r],-.5).map(c=>[...c,c[0]]),...text(str,x,z,h*.52,w-2.4)],T,o:f.o.map((c,i)=>c+f.n[i]*(td+(ov?td:0))),u:f.u,v:f.v,c:'sign'})}
- function canopy(mb,c){/* halvtag på konsolramme langs forsiden */const a=rad(9),ta=Math.tan(a),co=Math.cos(a),si=Math.sin(a),y1=mb.tex==='bindingsvaerk'?-td-.1:-.1,dc=c.d,zt=y=>c.z+y*ta,xs=[];const av=c.av,n=Math.max(2,Math.round(c.w/32)+1);for(let i=0;i<n;i++){const q=avoid(c.x0+4+(c.w-8)*i/(n-1),t/2,[...av,...xs.map(x=>[x-t-3,x+t+3])],c.x0+t,c.x0+c.w-t);if(q!=null)xs.push(q)}
+ function sign(T,f,str,x,z,h,ov){if(!str)return;const w=Math.min(f.L-4,str.length*h*.62+3);step('Skilte og detaljer');grp='Skilt';const r=R(x-w/2,z-h/2,x+w/2,z+h/2);add({n:'Skilt',k:'d',poly:[r],sc:[...off([r],-.5).map(c=>[...c,c[0]]),...text(str,x,z,h*.52,w-2.4)],T,o:f.o.map((c,i)=>c+f.n[i]*(td+(ov||0))),u:f.u,v:f.v,c:'sign'})}
+ function canopy(mb,c){/* halvtag på konsolramme langs forsiden */const a=rad(9),ta=Math.tan(a),co=Math.cos(a),si=Math.sin(a),y1=-OD(mb.tex)-.1,dc=c.d,zt=y=>c.z+y*ta,xs=[];const av=c.av,n=Math.max(2,Math.round(c.w/32)+1);for(let i=0;i<n;i++){const q=avoid(c.x0+4+(c.w-8)*i/(n-1),t/2,[...av,...xs.map(x=>[x-t-3,x+t+3])],c.x0+t,c.x0+c.w-t);if(q!=null)xs.push(q)}
   return()=>{grp='Halvtag';step('Halvtag');const Lv=(dc+y1+2)/co,vs=TAB?[Lv*.3,Lv*.75]:[],y0=-dc-2;for(const x of xs){const tb=vs.map(v=>[[v-2,-.3],[v+2,-.3],[v+2,t],[v-2,t]].map(([q,k])=>[y0+q*co-k*si,zt(y0)+q*si+k*co]));const pw=2.4,py=-dc;let q=uni([ccw([[py,zt(py)-2.6],[y1,zt(y1)-2.6],[y1,zt(y1)],[py,zt(py)]])],[R(py,0,py+pw,zt(py))],[R(y1-1.8,zt(y1)-Math.min(12,c.z*.5),y1,zt(y1)-.5)],[ccw([[py+pw-.5,zt(py)-8.5],[py+8.5,zt(py)-1],[py+6,zt(py)-1],[py+pw-.5,zt(py)-6]])],...tb.map(q=>[ccw(q)]));add({n:'Halvtagsramme',poly:q,T:mb.T,o:[x+t/2,0,0],u:Y,v:Z,c:'timber'})}
    let pl=sub([R(c.x0,0,c.x0+c.w,Lv)],xs.flatMap(x=>vs.map(v=>R(x-t/2-fit/2,v-2-fit/2,x+t/2+fit/2,v+2+fit/2))));roofPart('Halvtag',pl,RJ==='skjult'?[R(c.x0,0,c.x0+c.w,Lv)]:null,'staal',mb.T,[0,y0,zt(y0)],X,[0,co,si],[0,-si,co])}}
  const RT={sadel:'gable',kam:'step',valm:'hip',pult:'shed',flad:'flat'};
  /* fælles hus-opsætning */
  function house(q){ /* q: parametre i m, T, keys, party{L,R} */
   const w=M(q.w),d=M(q.d),zs=q.zs||0,roof=RT[q.roof],pt=rad(q.pitch),ry=q.ry&&roof!=='hip'||(roof==='hip'&&w<d),fl=[];for(let i=1;i<=q.nf;i++)fl.push(M(zs+i*q.fh));const par=roof==='flat'?M(.35):0,H=M(zs+q.nf*q.fh+(roof==='flat'?.25:q.knee))+par+(roof==='flat'?t:0);
-  const oe=roof==='flat'?0:M(q.oe),og=roof==='flat'?0:M(q.og),pl=q.party||{},sh=q.shut;
+  const oe=roof==='flat'?0:M(q.oe),og=roof==='flat'?0:Math.max(M(q.og),OD(q.tex)?OD(q.tex)+.6:0),pl=q.party||{},sh=q.shut;
   const wz={zs,fh:q.fh,nf:q.nf,w:q.ww,h:q.wh,sill:q.sill,s:q.ws,c:q.wc,r:q.wr};const gz=zs+q.nf*q.fh+Math.max(q.knee*.4,.25);
   const auto={F:autoF(q.w,{...wz,n:q.nF,door:q.door,sh,dk:q.dk,dw:q.dw,dh:q.dh,ds:q.ws==='bue'?'bue':'rekt'}),B:autoF(q.w,{...wz,n:q.nB,door:q.doorB,sh:0}),L:autoF(q.d,{...wz,n:q.nS}),R:autoF(q.d,{...wz,n:q.nS})};
   if(roof==='gable'||roof==='step'){const hh=(ry?q.w:q.d)/2*Math.tan(pt);if(q.gw&&hh>1.7){const g=ry?['F','B']:['L','R'];for(const s of g)auto[s].push({k:'vin',cx:(ry?q.w:q.d)/2,z:gz+.15,w:Math.min(.9,hh*.35),h:Math.min(1.1,hh*.4),s:q.ws,c:2,r:2})}}
@@ -251,7 +264,7 @@ function build(S){NOTEX=!!S.notex;
   if(!ry){Object.assign(b,{T:q.T,W:w,D:d,oeF:oe,oeB:oe,ogL:pl.L?0:og,ogR:pl.R?0:og});b.blind=['L','R'].filter(s=>pl[s])}
   else{const m1={L:'F',F:'R',R:'B',B:'L'};Object.assign(b,{T:comp(q.T,{a:PI/2,x:w,y:0,z:0}),W:d,D:w,oeF:pl.R&&roof!=='flat'?-tr*Math.sin(pt)-.05:oe,oeB:pl.L&&roof!=='flat'?-tr*Math.sin(pt)-.05:oe,ogL:og,ogR:og,sm:m1});b.blind=['F','B'].filter(s=>pl[m1[s]])}
   b.front=ry?'L':'F';b.ry=ry;return b}
- function doorSteps(b,q){const f=FR(b.W,b.D);for(const s of['F','R','B','L']){if(s===b.omit||(b.blind||[]).includes(s))continue;const ws=(b.sm||{F:'F',R:'R',B:'B',L:'L'})[s];const l=getOps(b.keys,ws,b.auto[ws]);for(const o of l)if(o.k==='dor'&&!o._bad&&o.z>.08&&o.z<1.3){step('Trapper');grp='Trapper';const x=M(o.cx),w=Math.round(M(o.w+.5)/t)*t,a={F:-PI/2,R:0,B:PI/2,L:PI}[s],oo=f[s];const g=b.tex==='bindingsvaerk'?td:0;const pos=oo.o.map((c,i)=>c+oo.u[i]*(x-w/2)+oo.n[i]*(g+.05));const ps2=oo.o.map((c,i)=>c+oo.u[i]*(x+w/2)+oo.n[i]*(g+.05));/* ly peger langs +u */const T=comp(b.T,{a,x:pos[0],y:pos[1],z:0});stair(T,M(o.z)-.1,w,M(.3),M(.18))}}}
+ function doorSteps(b,q){const f=FR(b.W,b.D);for(const s of['F','R','B','L']){if(s===b.omit||(b.blind||[]).includes(s))continue;const ws=(b.sm||{F:'F',R:'R',B:'B',L:'L'})[s];const l=getOps(b.keys,ws,b.auto[ws]);for(const o of l)if(o.k==='dor'&&!o._bad&&o.z>.08&&o.z<1.3){step('Trapper');grp='Trapper';const x=M(o.cx),w=Math.round(M(o.w+.5)/t)*t,a={F:-PI/2,R:0,B:PI/2,L:PI}[s],oo=f[s];const g=OD(b.tex);const pos=oo.o.map((c,i)=>c+oo.u[i]*(x-w/2)+oo.n[i]*(g+.05));const ps2=oo.o.map((c,i)=>c+oo.u[i]*(x+w/2)+oo.n[i]*(g+.05));/* ly peger langs +u */const T=comp(b.T,{a,x:pos[0],y:pos[1],z:0});stair(T,M(o.z)-.1,w,M(.3),M(.18))}}}
 
  const G={};
  G.hus=()=>{const b=house({...p,T:I,name:'Hus',keys:['hus'],pre:''});const later=[],flat=b.roof==='flat';
@@ -261,31 +274,31 @@ function build(S){NOTEX=!!S.notex;
   const wside=wb?(p.wside==='bag'?'B':'F'):null,wzone=wb?b.zones[0]:null;
   if(p.nd&&(b.roof==='gable'||b.roof==='step')&&p.pitch>=30){const w=M(p.kw),n=p.nd,av=wside==='F'?[[wzone.x0-3,wzone.x1+3]]:[];const used=[];for(let i=0;i<n;i++){const c=avoid(b.W*(i+.5)/n,w/2+1.5,[...av,...used],t+2,b.W-t-2);if(c==null)continue;used.push([c-w/2-3,c+w/2+3]);const f=dormer(b,{side:'F',x0:c-w/2,w,y:b.D/2*p.ky/100,h:M(p.kh),p:rad(35),s:p.ws==='cirkel'?'rekt':p.ws,tex:p.tex==='bindingsvaerk'?'':p.tex});if(f)later.push(f)}(b.gapT=b.gapT||[]).push(...used.map(u=>[u[0]+2,u[1]-2]))}
   let lan=null;if(p.lan&&(b.roof==='gable'||b.roof==='step')){const lb=M(p.lanb),ll=Math.min(M(p.lanl),b.W-2*t-14),ya=(b.D-lb)/2,x0=(b.W-ll)/2,ta=Math.tan(b.p);b.holes=b.holes||[];for(const s of['F','B'])b.holes.push({side:s,x0:x0-.08,x1:x0+ll+.08,y0:ya,y1:999});(b.gapT=b.gapT||[]).push([x0-.5,x0+ll+.5]);(b.gaps=b.gaps||[]).push([x0-1.5-M(.2),x0+ll+1.5+M(.2)]);
-    const hh=tr/Math.cos(b.p)+M(p.lanh);lan={T:comp(b.T,{a:0,x:x0,y:ya,z:b.H+ya*ta}),W:ll,D:lb,H:hh,p:rad(20),roof:'gable',base:false,vcut:ta,oeF:M(.25),oeB:M(.25),ogL:M(.2),ogR:M(.2),tex:p.tex==='bindingsvaerk'?'braedder':p.tex,rtex:p.rtex,name:'Tagrytter',keys:['rytter'],pre:'Tagrytter: ',truss:false,tabs:false};const zz=m(tr/Math.cos(b.p))+.12;const lo=[{k:'lamel',cx:m(ll)/2,z:zz,w:m(ll)*.72,h:Math.max(.3,p.lanh-.35),s:'rekt'}];lan.auto={F:lo,B:lo.map(o=>({...o})),L:[],R:[]}}
+    const hh=tr/Math.cos(b.p)+M(p.lanh);lan={T:comp(b.T,{a:0,x:x0,y:ya,z:b.H+ya*ta}),W:ll,D:lb,H:hh,p:rad(20),roof:'gable',base:false,vcut:ta,oeF:M(.25),oeB:M(.25),ogL:M(.2),ogR:M(.2),tex:p.tex==='bindingsvaerk'?'braedder':p.tex,rtex:p.rtex,name:'Tagrytter',keys:['rytter'],pre:'Tagrytter: ',truss:false,tabs:false,butt:1};const zz=m(tr/Math.cos(b.p))+.12;const lo=[{k:'lamel',cx:m(ll)/2,z:zz,w:m(ll)*.72,h:Math.max(.3,p.lanh-.35),s:'rekt'}];lan.auto={F:lo,B:lo.map(o=>({...o})),L:[],R:[]}}
   const nc=p.nc|0;for(let i=0;i<nc;i++){const f0=nc===1?p.cx/100:(i+.5)/nc;const w=M(.6);const c=avoid(b.W*f0,w/2+1.5,(b.gaps||[]).concat(b.gapT||[]),3,b.W-3);if(c!=null&&!(b.roof==='hip'&&(c<b.D/2+3||c>b.W-b.D/2-3)&&b.W-b.D>8))later.push(chimney(b,{x:c,y:b.roof==='shed'||flat?b.D*.6:b.D/2,w,d:M(.6),h:M(.8)}))}
-  const g=p.tex==='bindingsvaerk'?td:0;
-  if(p.ramp&&!(wside==='F')){const wr=Math.min(b.ry?b.D:b.W,M(p.rw)),hr=M(p.rh);const x0=((b.ry?b.D:b.W)-wr)*p.rx/100;later.push(()=>body({T:{a:0,x:x0,y:-M(p.rd)-g-.05,z:0},W:wr,D:M(p.rd),H:hr,roof:'flat',par:0,base:false,name:'Læsserampe',pre:'Rampe: ',tex:'kvader',rtex:'',keys:['rampe'],col:'base'}));(b.zones=b.zones||[]).push({side:b.front,x0:x0-1,x1:x0+wr+1,z:hr-.3-1,zb:-5})}
+  const g=OD(p.tex);
+  if(p.ramp&&!(wside==='F')){const wr=Math.min(b.ry?b.D:b.W,M(p.rw)),hr=M(p.rh);const x0=((b.ry?b.D:b.W)-wr)*p.rx/100;later.push(()=>body({T:{a:0,x:x0,y:-M(p.rd)-g-.05,z:0},W:wr,D:M(p.rd),H:hr,roof:'flat',par:0,base:false,name:'Læsserampe',lid:1,blind:['B'],pre:'Rampe: ',tex:'kvader',rtex:'',keys:['rampe'],col:'base'}));(b.zones=b.zones||[]).push({side:b.front,x0:x0-1,x1:x0+wr+1,z:hr-.3-1,zb:-5})}
   if(p.can&&wside!=='F'&&!b.ry){const l=getOps(b.keys,'F',b.auto.F),top=b.H-b.oeF*Math.tan(b.p)-4;const cw=Math.min(b.W,M(p.cw)),z=Math.min(M(p.zs+2.75),top-t);later.push(canopy(b,{x0:(b.W-cw)/2,w:cw,d:M(p.cd),z,av:l.filter(o=>M(o.z)<z).map(o=>[M(o.cx-o.w/2)-1.2,M(o.cx+o.w/2)+1.2])}))}
   body(b);if(wb)body(wb);if(lan)body(lan);later.forEach(f=>f());
-  if(p.trin&&!p.ramp)doorSteps(b);const f=FR(b.W,b.D)[b.front];sign(b.T,f,p.sign,f.L*p.sx/100,M(p.sz),M(.55),g>0)};
+  if(p.trin&&!p.ramp)doorSteps(b);const f=FR(b.W,b.D)[b.front];sign(b.T,f,p.sign,f.L*p.sx/100,M(p.sz),M(.55),g)};
  G.raekke=()=>{let x=0;const later=[],n=p.n,steps0=[];let col=['wall','wall2','wall3','wall4'];for(let i=0;i<n;i++){const dz=p.trap?i*p.trap:0,al=p.vari;const nm='Hus '+(i+1);const q={...p,w:p.w,zs:p.zs,knee:p.knee+dz+(al&&i%2?.35:0),T:{a:0,x,y:p.forsk&&i%2?M(p.forsk):0,z:0},name:nm,keys:['h'+(i+1),'alle'],pre:'',party:{L:i>0,R:i<n-1},nS:p.nS,door:p.spejl&&i%2?p.nF+1-p.door:p.door,ry:p.ry};
    const b=house(q);b.col=col[i%4];if(p.nc&&b.roof!=='flat'&&!b.ry){const f=chimney(b,{x:b.W-Math.max(4,M(.45)),y:b.roof==='shed'?b.D*.6:b.D/2,w:M(.6),d:M(.8),h:M(.7)});later.push(f)}
    if(p.nd&&!b.ry&&b.roof==='gable'&&p.pitch>=30){const w=M(p.kw),f=dormer(b,{side:'F',x0:b.W/2-w/2,w,y:b.D/2*p.ky/100,h:M(p.kh),p:rad(35),s:p.ws==='cirkel'?'rekt':p.ws,tex:p.tex==='bindingsvaerk'?'':p.tex});if(f){later.push(f);b.gapT=[[b.W/2-w/2-1,b.W/2+w/2+1]]}}
    const now=steps.length;body(b);later.splice(0).forEach(f=>f());if(p.trin)doorSteps(b);x+=M(p.w)+.1}
   };
  G.kirke=()=>{const w=M(p.sw),l=M(p.sl),h=M(p.sh),pt=rad(p.pitch),kam=p.gavl==='kam',ro=kam?'step':'gable';const wo={s:p.ws,w:p.ww,h:Math.min(p.wh,p.sh-1.6),sill:1.1,fh:9,nf:1,c:2,r:4};
-  const n={T:I,W:l,D:w,H:h,p:pt,roof:ro,oeF:M(.25),oeB:M(.25),ogL:p.tower?0:M(.2),ogR:0,name:'Skib',keys:['skib'],pre:'Skib: ',tex:p.tex,rtex:p.rtex,sur:p.sur,deck:false,auto:{F:autoF(p.sl,{...wo,n:p.nv}),B:autoF(p.sl,{...wo,n:p.nv}),L:p.tower?[]:[{k:'dor',cx:p.sw/2,z:0,w:1.5,h:2.6,s:p.ws,c:1,r:1}],R:p.kor?[]:[{k:'vin',cx:p.sw/2,z:1.6,w:1.2,h:2.6,s:p.ws,c:2,r:4}]}};
+  const n={T:I,W:l,D:w,H:h,p:pt,roof:ro,oeF:M(.25),oeB:M(.25),ogL:p.tower?SK:Math.max(M(.2),SK+.6),ogR:SK,name:'Skib',keys:['skib'],pre:'Skib: ',tex:p.tex,rtex:p.rtex,sur:p.sur,deck:false,auto:{F:autoF(p.sl,{...wo,n:p.nv}),B:autoF(p.sl,{...wo,n:p.nv}),L:p.tower?[]:[{k:'dor',cx:p.sw/2,z:0,w:1.5,h:2.6,s:p.ws,c:1,r:1}],R:p.kor?[]:[{k:'vin',cx:p.sw/2,z:1.6,w:1.2,h:2.6,s:p.ws,c:2,r:4}]}};
   const todo=[];
-  if(p.kor){const cw=Math.min(M(p.kw),w-6),cl=M(p.kl),tp2=Math.tan(pt);const ch=Math.min(M(p.kh),h+(w-cw)/2*tp2-tr/Math.cos(pt)-1.5),y0=(w-cw)/2;const ez=[];for(let z=t+3;z<ch-7;z+=Math.max(12,ch*.4))ez.push([z,z+5]);n.xslots={R:ez.flatMap(([a,c])=>[[y0,a,y0+t,c],[y0+cw-t,a,y0+cw,c]])};n.zones=[{side:'R',x0:y0,x1:y0+cw,z:ch+cw/2*tp2+4,pass:1,pw:m(cw)*.55,ph:m(ch)*.8,ps:p.ws==='spids'?'spids':'rund'}];
+  if(p.kor){const cw=Math.min(M(p.kw),w-6),cl=M(p.kl),tp2=Math.tan(pt);const ch=Math.min(M(p.kh),h+(w-cw)/2*tp2-tr/Math.cos(pt)-1.5),y0=(w-cw)/2;const ez=[];for(let z=t+3;z<ch-7;z+=Math.max(12,ch*.4))ez.push([z,z+5]);n.xslots={R:ez.flatMap(([a,c])=>[[y0,a,y0+t,c],[y0+cw-t,a,y0+cw,c]])};n.zones=[{side:'R',x0:y0,x1:y0+cw,z:ch+cw/2*tp2+4,sec:section([y0,y0+cw],ch,tp2,pt,M(.2),M(.2),SK),pass:1,pw:m(cw)*.55,ph:m(ch)*.8,ps:p.ws==='spids'?'spids':'rund'}];
    const ko={...wo,h:Math.min(p.wh,m(ch)-1.6)};todo.push({T:{a:PI,x:l+cl,y:y0+cw,z:0},W:cl,D:cw,H:ch,p:pt,roof:'gable',omit:'R',ext:()=>0,endTabs:ez,oeF:M(.2),oeB:M(.2),ogL:M(.15),name:'Kor',keys:['kor'],pre:'Kor: ',tex:p.tex,rtex:p.rtex,sur:p.sur,sm:{F:'B',B:'F',L:'R'},auto:{F:autoF(p.kl,{...ko,n:1}),B:autoF(p.kl,{...ko,n:1}),R:autoF(m(cw),{...ko,n:1,h:ko.h*1.05})}})}
   if(p.porch){const pw=wing(n,{side:'F',x0:l*.14,w:M(3.2),l:M(2.8),H:M(2.5),p:pt,b:{name:'Våbenhus',keys:['vaaben'],pre:'Våbenhus: ',tex:p.tex,rtex:p.rtex,sur:p.sur,oeF:M(.15),oeB:M(.15),ogL:M(.15)}});pw.auto={F:[{k:'dor',cx:1.6,z:0,w:1.2,h:2.1,s:p.ws,c:1,r:1}],L:[],R:[]};todo.push(pw)}
   if(p.tower){const a=M(p.tb),H=M(p.th),spir=p.tag==='spir'||p.tag==='pyr',tpz=p.tag==='spir'?Math.atan(M(p.sph)/(a/2)):p.tag==='pyr'?rad(45):rad(50);const zg=p.th-3.1;const zn=m(h+w/2*Math.tan(pt))+.6;const gl=()=>[-1,1].map(q=>({k:'lamel',cx:p.tb/2+q*p.tb*.17,z:zg,w:Math.min(.8,p.tb*.2),h:1.9,s:p.ws,c:1,r:1}));
-   const lo={k:'vin',cx:p.tb/2,z:3.4,w:.7,h:1.3,s:p.ws,c:2,r:2};const tb={T:{a:0,x:-a-.05,y:(w-a)/2,z:0},W:a,D:a,H,p:tpz,roof:spir?'hip':'step',oeF:spir?M(.12):M(.2),oeB:spir?M(.12):M(.2),ogL:0,ogR:0,name:'Tårn',keys:['taarn'],pre:'Tårn: ',tex:p.tex,rtex:p.rtex,sur:p.sur,deck:true,fl:[M(p.th-3.7)],attic:false,
+   const lo={k:'vin',cx:p.tb/2,z:3.4,w:.7,h:1.3,s:p.ws,c:2,r:2};const tb={T:{a:0,x:-a-.05-2*SK,y:(w-a)/2,z:0},W:a,D:a,H,p:tpz,roof:spir?'hip':'step',oeF:spir?M(.12):M(.2),oeB:spir?M(.12):M(.2),ogL:0,ogR:0,name:'Tårn',keys:['taarn'],pre:'Tårn: ',tex:p.tex,rtex:p.rtex,sur:p.sur,deck:true,fl:[M(p.th-3.7)],attic:false,
     auto:{F:[...gl(),lo],B:[...gl(),{...lo}],L:[...gl(),{k:'dor',cx:p.tb/2,z:0,w:1.4,h:2.5,s:p.ws,c:1,r:1}],R:zg>zn?gl():[]}};tb.zones=[{side:'R',x0:-9,x1:a+9,z:h+w/2*Math.tan(pt)-Math.max(0,0)}];tb._x=spir&&p.kors;todo.push(tb)}
   body(n);todo.forEach(b=>{body(b);if(b._x){grp='Tårn';step('Skilte og detaljer');const zr=b.H+b.D/2*Math.tan(b.p),z0=zr+1/Math.tan(b.p)+tr*.5,h2=M(1.7),c=0;add({n:'Kors',k:'d',poly:uni([R(-.6,z0,.6,z0+h2+4)],[R(-M(.45),z0+4+h2*.55,M(.45),z0+4+h2*.55+1.2)]),T:b.T,o:[b.W/2,b.D/2-td/2,0],u:X,v:Z,c:'trim'})}})};
  G.signal=()=>{const q={...p,nf:2,knee:p.knee,zs:0,T:I,name:'Signalpost',keys:['signal'],door:p.stue?1:0,nF:p.nF,nB:p.nB,nS:0,gw:0,ry:false,sur:p.sur,oe:p.oe,og:p.og};const b=house(q),fh=p.fh;const big=(len,n)=>Array.from({length:n},(_,i)=>({k:'vin',cx:.35+(len-.7)*(i+.5)/n,z:fh+.85,w:(len-.7)/n-.2,h:1.45,s:'rekt',c:Math.max(2,Math.round(len/n/.8)),r:2}));const low=(len,n)=>Array.from({length:n},(_,i)=>({k:'vin',cx:len*(i+.5)/n,z:1.2,w:1,h:.9,s:p.ws,c:2,r:2}));
   const lw=M(p.lw),ly=M(1.5);b.auto.F=[...big(p.w,p.nF),...low(p.w,p.nF)];b.auto.B=[...big(p.w,1).map(o=>({...o,w:1.2,c:2})),...low(p.w,1)];b.auto.L=[...big(p.d,p.nS2),{k:'dor',cx:p.d/2,z:0,w:.95,h:2.05,s:p.ws==='bue'?'bue':'rekt',c:1,r:1}];b.auto.R=[{k:'dor',cx:p.d-m(ly)/2-.1,z:fh,w:.9,h:2,s:'rekt',c:1,r:1},...(p.d>3?[{k:'vin',cx:(p.d-m(ly))/2,z:fh+.85,w:Math.min(1.6,p.d-m(ly)-.7),h:1.45,s:'rekt',c:2,r:2}]:[])];
-  body(b);grp='Udvendig trappe';step('Udvendig trappe');const ov=p.tex==='bindingsvaerk'?td:0,x0=b.W+ov+.05,zt=M(fh),D=b.D,k=Math.max(2,Math.round(lw/t))*t,y0=D-ly;
+  body(b);grp='Udvendig trappe';step('Udvendig trappe');const ov=OD(p.tex),x0=b.W+ov+.05,zt=M(fh),D=b.D,k=Math.max(2,Math.round(lw/t))*t,y0=D-ly;
   const run=M(.24),rise=M(.2);const n=Math.max(1,Math.round(zt/rise));
   const legs=[y0+2+t,D-1];let pl=[R(x0,y0,x0+k,D)],sl=[];for(const y of legs)sl.push(R(x0+k/2-3-fit/2,y-t-fit/2,x0+k/2+3+fit/2,y+fit/2));
   add({n:'Repos',poly:sub(pl,sl),sc:tex('klink',sub(pl,sl),1),o:[0,0,zt],u:X,v:Y,c:'timber'});
@@ -293,12 +306,12 @@ function build(S){NOTEX=!!S.notex;
   const T={a:-PI/2,x:x0,y:y0-.05,z:0};stair(T,zt-.05,k,run,rise);
   step('Rækværk');const rh=M(1);add({n:'Rækværk repos',k:'d',poly:rail(ly,rh+t),o:[x0+k+td,y0,zt-t],u:Y,v:Z,c:'trim'});add({n:'Rækværk ende',k:'d',poly:rail(k,rh+t),o:[x0+k,D+td,zt-t],u:nX,v:Z,c:'trim'});
   const Ls=run*n;add({n:'Rækværk trappe',k:'d',poly:rail(Ls,rh,zt-rise),o:[x0+k+td,y0-.05-Ls,rise*.3],u:Y,v:Z,c:'trim'});
-  sign(b.T,FR(b.W,b.D).F,p.sign,b.W/2,M(fh+.28),M(.5),ov>0)};
+  sign(b.T,FR(b.W,b.D).F,p.sign,b.W/2,M(fh+.28),M(.5),ov)};
  G.remise=()=>{const tr=t;const n=p.n,al=rad(p.al)/2,wf=M(p.wf),L=M(p.dep),H=M(p.h),pt=rad(p.pitch),ta=Math.tan(pt),co=Math.cos(pt),si=Math.sin(pt),tg=Math.tan(al),r1=al>1e-4?wf/2/tg:0,oe=M(.3),og=M(.25);const wb=wf+2*L*tg,ty=p.tex;
   const TT=k=>{const i=k-(n-1)/2;if(al<1e-4)return{a:0,x:-i*wf,y:0,z:0};const a=i*2*al;return{a,x:-r1*Math.sin(a),y:-r1+r1*Math.cos(a),z:0}};
   const Lr=L/Math.cos(al),in0=t/2/Math.cos(al)+.1;const ft=[.12,.4,.68,.9].map(f=>f*Lr);
-  grp='Remise';step('Bund');for(let k=0;k<n;k++){const e0=k===0?t/2:0,e1=k===n-1?t/2:0;const X1=y=>wf/2+y*tg;let q=[ccw([[-X1(0)-e1,0],[X1(0)+e0,0],[X1(L)+e0,L],[-X1(L)-e1,L]])];const cu=[];for(const s of[-1,1])for(const f of ft){const a=s*al,c=Math.cos(al),d=[Math.sin(al)*s,c],nn=[c*s,-Math.sin(al)];const o=[s*wf/2+d[0]*f,d[1]*f];cu.push(ccw([[-4,-t/2],[4,-t/2],[4,t],[-4,t]].map(([u,v])=>[o[0]+d[0]*(u+Math.sign(u)*fit/2)+nn[0]*(v<0?v-fit/2:v),o[1]+d[1]*(u+Math.sign(u)*fit/2)+nn[1]*(v<0?v-fit/2:v)])))}
-    for(const s of[-1,1])cu.push(R(s*(wf*.36)-2.5-fit/2,-1,s*(wf*.36)+2.5+fit/2,t+fit/2),R(s*(wb*.25)-3-fit/2,L-t-fit/2,s*(wb*.25)+3+fit/2,L+1));if(S.led)cu.push(circ(0,L*.5,S.led/2));
+  grp='Remise';step('Bund');for(let k=0;k<n;k++){const so=HID?2:0,e0=k===0?t/2+so:0,e1=k===n-1?t/2+so:0;const X1=y=>wf/2+y*tg;let q=[ccw([[-X1(-so)-e1,-so],[X1(-so)+e0,-so],[X1(L+so)+e0,L+so],[-X1(L+so)-e1,L+so]])];const cu=[];for(const s of[-1,1])for(const f of ft){const a=s*al,c=Math.cos(al),d=[Math.sin(al)*s,c],nn=[c*s,-Math.sin(al)];const o=[s*wf/2+d[0]*f,d[1]*f];cu.push(ccw([[-4,-t/2],[4,-t/2],[4,t],[-4,t]].map(([u,v])=>[o[0]+d[0]*(u+Math.sign(u)*fit/2)+nn[0]*(v<0?v-fit/2:v),o[1]+d[1]*(u+Math.sign(u)*fit/2)+nn[1]*(v<0?v-fit/2:v)])))}
+    for(const s of[-1,1])cu.push(R(s*(wf*.36)-2.5-fit/2,HID?-fit/2:-1,s*(wf*.36)+2.5+fit/2,t+fit/2),R(s*(wb*.25)-3-fit/2,L-t-fit/2,s*(wb*.25)+3+fit/2,HID?L+fit/2:L+1));if(S.led)cu.push(circ(0,L*.5,S.led/2));
     q=sub(q,cu);const g=16.5/2*(87/S.scale)*1;const sc=clip([[[-g,0],[-g,L]],[[g,0],[g,L]],[[-g-.9,0],[-g-.9,L]],[[g+.9,0],[g+.9,L]]],q);add({n:'Bund stand '+(k+1),poly:q,sc,T:TT(k),o:[0,0,t],u:X,v:Y,c:'floor'})}
   step('Vægge');const zc=a=>H+Math.min(a,L-a)*ta-.12-t/2*Math.sin(al)*ta;
   for(let k=0;k<=n;k++){const end=k===0||k===n;const T0=k<n?TT(k):TT(n-1),s=k<n?1:-1;/* ret side af stand k, eller venstre side af sidste */const T=comp(T0,{a:-s*al,x:s*wf/2,y:0,z:0});
@@ -323,27 +336,28 @@ function build(S){NOTEX=!!S.notex;
   add({n:'Brodæk',poly:dk,sc:clip(sg,dk),o:[0,0,zd],u:X,v:Y,c:'timber'});for(const y of gy){const lx=Lb/2-5;add({n:'Brodrager',poly:uni([ccw([[-lx,zd-t],[lx,zd-t],[lx,zd-t-1.6],[lx*.6,t+.7],[-lx*.6,t+.7],[-lx,zd-t-1.6]])],...tb.map(x=>[R(x-4,zd-t-.5,x+4,zd)])),o:[0,y-t/2,0],u:X,v:Z,c:'metal'})}
   add({n:'Drejeleje',poly:sub([circ(0,0,5.5)],[circ(0,0,p.axel/2,24)]),o:[0,0,2*t],u:X,v:Y,c:'metal'});
   step('Rækværk');const rl=Math.sqrt(Math.max(1,(Rr-1)**2-(bw/2+td)**2))*2-3;add({n:'Rækværk',k:'d',poly:rail(rl,M(1)+t),o:[-rl/2,-bw/2-td,zd-t],u:X,v:Z,c:'trim'});if(p.hut){const l=(rl-cb-5)/2;for(const s of[0,1])add({n:'Rækværk',k:'d',poly:rail(l,M(1)+t),o:[s?rl/2:-cb/2-2.5,bw/2+td,zd-t],u:nX,v:Z,c:'trim'});
-   body({T:{a:0,x:-cb/2,y:bw/2+.6,z:zd+.02},W:cb,D:ch,H:M(2.3),p:rad(28),roof:'hip',oeF:M(.2),oeB:M(.2),name:'Førerhus',keys:['hut'],pre:'Førerhus: ',tex:'braedder',rtex:'staal',truss:false,auto:{F:[{k:'vin',cx:1.3,z:1,w:1.5,h:.9,s:'rekt',c:3,r:1}],B:[{k:'vin',cx:1.3,z:1,w:1.5,h:.9,s:'rekt',c:3,r:1}],L:[{k:'dor',cx:1.2,z:.15,w:.8,h:1.85,s:'rekt'}],R:[{k:'vin',cx:1.2,z:1,w:1.1,h:.9,s:'rekt',c:2,r:1}]}})}};
+   body({T:{a:0,x:-cb/2,y:bw/2+.6,z:zd+.02},W:cb,D:ch,H:M(2.3),p:rad(28),roof:'hip',oeF:M(.2),oeB:M(.2),name:'Førerhus',keys:['hut'],pre:'Førerhus: ',tex:'braedder',rtex:'staal',truss:false,butt:1,auto:{F:[{k:'vin',cx:1.3,z:1,w:1.5,h:.9,s:'rekt',c:3,r:1}],B:[{k:'vin',cx:1.3,z:1,w:1.5,h:.9,s:'rekt',c:3,r:1}],L:[{k:'dor',cx:1.2,z:.15,w:.8,h:1.85,s:'rekt'}],R:[{k:'vin',cx:1.2,z:1,w:1.1,h:.9,s:'rekt',c:2,r:1}]}})}};
  G.bro=()=>{if(p.art==='viadukt'){const n=p.n,a=M(p.span),pw=Math.max(2*t+3,M(p.pier)),hs=M(p.hs),r=a/2,cr=Math.max(t+4,M(p.cr)),w=M(p.w),L=n*a+(n+1)*pw,Hd=hs+r+cr,Ht=Hd+M(p.par);grp='Viadukt';
    const ar=Array.from({length:n},(_,i)=>({s:'rund',k:'hul',x:pw+i*(a+pw)+r,z:-1,w:a,h:hs+r+1}));const dt=tabs(L,[],4),cz=[];for(let z=4;z<hs-7;z+=Math.max(14,hs*.45))cz.push(z);const px=[];for(let i=0;i<=n;i++){const x=i*(a+pw);px.push(x,x+pw-t)}
    let f=sub([R(0,0,L,Ht)],[...ar.map(shape),...dt.map(([c,q])=>R(c-q/2-fit/2,Hd-t-fit/2,c+q/2+fit/2,Hd+fit/2)),...px.flatMap(x=>cz.map(z=>R(x-fit/2,z-fit/2,x+t+fit/2,z+6+fit/2)))]);
    const sur=ar.flatMap(o=>off([shape(o)],3.4)),sc=[];for(const o of ar){for(let i=0;i<=22;i++){const q=PI*i/22;sc.push([[o.x+r*Math.cos(q),hs+r*Math.sin(q)],[o.x+(r+3.4)*Math.cos(q),hs+(r+3.4)*Math.sin(q)]])}for(let i=0;i<40;i++)sc.push([0,1].map(k=>[o.x+(r+3.4)*Math.cos(PI*(i+k)/40),hs+(r+3.4)*Math.sin(PI*(i+k)/40)]))}
    sc.push([[0,Hd+.5],[L,Hd+.5]],[[0,Hd-1],[L,Hd-1]]);const lines=[...clip(sc,f),...tex(p.tex,sub(f,ar.map(o=>shape({...o,w:a+6.8,h:o.h+3.4,z:o.z})).map(q=>isec([q],[R(-9,hs,L+9,Ht)])).flat()),tf)];
-   step('Sider');const mir=q=>q.map(c=>[L-c[0],c[1]]);add({n:'Broside',poly:f,sc:lines,o:[0,0,0],u:X,v:Z,c:'wall'});add({n:'Broside',poly:f.map(q=>mir(q).reverse()),sc:lines.map(mir),o:[L,w,0],u:nX,v:Z,c:'wall'});
+   step('Sider');const mir=q=>q.map(c=>[L-c[0],c[1]]);add({n:'Broside',poly:f,sc:HID?[]:lines,o:[0,0,0],u:X,v:Z,c:'wall'});add({n:'Broside',poly:f.map(q=>mir(q).reverse()),sc:HID?[]:lines.map(mir),o:[L,w,0],u:nX,v:Z,c:'wall'});
+   if(HID){step('Facader');const g=sub([R(0,0,L,Ht)],ar.map(shape)),l2=[...clip(sc,g),...tex(p.tex,sub(g,ar.map(o=>shape({...o,w:a+6.8,h:o.h+3.4,z:o.z})).map(q=>isec([q],[R(-9,hs,L+9,Ht)])).flat()),tf)];add({n:'Facade',k:'d',poly:g,sc:l2,o:[0,-td,0],u:X,v:Z,c:'wall'});add({n:'Facade',k:'d',poly:g.map(q=>mir(q).reverse()),sc:l2.map(mir),o:[L,w+td,0],u:nX,v:Z,c:'wall'})}
    step('Bropiller');px.forEach((x,i)=>{const q=uni([R(t+.05,0,w-t-.05,hs-.05)],...cz.flatMap(z=>[[R(0,z,t+.5,z+6)],[R(w-t-.5,z,w,z+6)]]));add({n:'Pillevæg',poly:q,sc:tex(p.tex,q,tf),o:i%2?[x+t,0,0]:[x,w,0],u:i%2?Y:nY,v:Z,c:'wall'})});
    step('Buer');const bl=PI*(r+td/2),bwid=w-2*t-.2;for(const o of ar){const cl=[];let k=0;for(let y=1.2;y<bl-1;y+=1.25,k++){const seg=(bwid+0)/2;if(k%2)cl.push([[1.4,y],[seg-1,y]],[[seg+1,y],[bwid-1.4,y]]);else cl.push([[-.01,y],[seg*.5-1,y]],[[seg*.5+1,y],[seg*1.5-1,y]],[[seg*1.5+1,y],[bwid+.01,y]])}
      add({n:'Bøjelig bue',k:'d',poly:[R(0,0,bwid,bl)],cl,o:[o.x,t+.1,hs],u:Y,v:Z,c:'wall2',bend:{r,w:bwid}})}
    step('Kørebane');let dk=uni([R(0,t+.05,L,w-t-.05)],...dt.flatMap(([c,q])=>[[R(c-q/2,0,c+q/2,t+.5)],[R(c-q/2,w-t-.5,c+q/2,w)]]));if(S.led&&0)dk=dk;const g=16.5/2*(87/S.scale);add({n:'Brodæk',poly:dk,sc:p.spor?clip([-g,-g-.9,g,g+.9].map(q=>[[0,w/2+q],[L,w/2+q]]),dk):[],o:[0,0,Hd],u:X,v:Y,c:'floor'});
-   if(p.par>0.2){step('Dæksten');for(const y of[t/2,w-t/2])add({n:'Dæksten',k:'d',poly:[R(0,y-t/2-.6,L,y+t/2+.6)],sc:clip(Array.from({length:Math.floor(L/7)},(_,i)=>[[7*(i+1),-9],[7*(i+1),w+9]]),[R(0,y-t/2-.6,L,y+t/2+.6)]),o:[0,0,Ht+td],u:X,v:Y,c:'trim'})}}
+   if(p.par>0.2){step('Dæksten');for(const[a0,a1]of[[-SK-.6,t+.6],[w-t-.6,w+SK+.6]])add({n:'Dæksten',k:'d',poly:[R(0,a0,L,a1)],sc:clip(Array.from({length:Math.floor(L/7)},(_,i)=>[[7*(i+1),-9],[7*(i+1),w+9]]),[R(0,a0,L,a1)]),o:[0,0,Ht+td],u:X,v:Y,c:'trim'})}}
   else{const L=M(p.gl),h=M(p.gh),w=M(p.w),z0=M(p.hs),n=Math.max(2,Math.round(L/h/.95)),bt=2.2,dw=1.8;grp='Gitterbro';const bar=(a,c,wd)=>{const l=Math.hypot(c[0]-a[0],c[1]-a[1]),nx=(c[1]-a[1])/l*wd/2,ny=-(c[0]-a[0])/l*wd/2;return ccw([[a[0]-nx,a[1]-ny],[a[0]+nx,a[1]+ny],[c[0]+nx,c[1]+ny],[c[0]-nx,c[1]-ny]])};
    const bs=[R(0,0,L,bt+t+1.4),R(L/n*.5,h-bt,L-L/n*.5,h)];for(let i=0;i<n;i++){const a=L*i/n,c=L*(i+1)/n,mm=(a+c)/2;bs.push(bar([a+1,bt],[mm,h-1],i===0?dw*1.4:dw),bar([mm,h-1],[c-1,bt],i===n-1?dw*1.4:dw));if(i)bs.push(R(a-dw/2,0,a+dw/2,h))}
    const dt=tabs(L,[],5),dz=1.4;let g=isec(uni(...bs.map(q=>[q])),[R(0,0,L,h)]);g=sub(g,dt.map(([c,q])=>R(c-q/2-fit/2,dz-fit/2,c+q/2+fit/2,dz+t+fit/2)));const dots=[];for(let i=0;i<=n;i++)for(const q of[-1,1]){const x=L*i/n+q*1.6,c=circ(x,bt+t+.2,.35,8);if(x>1&&x<L-1)dots.push([...c,c[0]])}
    step('Dragere');add({n:'Gitterdrager',poly:g,sc:dots,o:[0,0,z0],u:X,v:Z,c:'metal'});add({n:'Gitterdrager',poly:g.map(q=>q.map(c=>[L-c[0],c[1]]).reverse()),sc:dots.map(q=>q.map(c=>[L-c[0],c[1]])),o:[L,w,z0],u:nX,v:Z,c:'metal'});
    step('Kørebane');const dk=uni([R(0,t+.05,L,w-t-.05)],...dt.flatMap(([c,q])=>[[R(c-q/2,0,c+q/2,t+.5)],[R(c-q/2,w-t-.5,c+q/2,w)]])),gg=16.5/2*(87/S.scale),sg=[-gg,-gg-.9,gg,gg+.9].map(q=>[[0,w/2+q],[L,w/2+q]]);for(let x=2;x<L;x+=5.5)sg.push([[x,t+1],[x,w-t-1]]);add({n:'Brodæk',poly:dk,sc:p.spor?clip(sg,dk):tex('klink',dk,1.5),o:[0,0,z0+dz+t],u:X,v:Y,c:'floor'});
-   if(p.land){const ld=M(2.2);for(const s of[0,1])body({T:{a:0,x:s?L-M(.8):-ld+M(.8),y:-3,z:0},W:ld,D:w+6,H:z0-.02,roof:'flat',par:0,base:false,name:'Landfæste '+(s+1),pre:'Landfæste: ',tex:p.tex,rtex:'',keys:['land'],col:'wall'})}}};
+   if(p.land){const ld=M(2.2);for(const s of[0,1])body({T:{a:0,x:s?L-M(.8):-ld+M(.8),y:-3,z:0},W:ld,D:w+6,H:z0-.02,roof:'flat',par:0,base:false,lid:1,name:'Landfæste '+(s+1),pre:'Landfæste: ',tex:p.tex,rtex:'',keys:['land'],col:'wall'})}}};
  G.perron=()=>{const L=M(p.l),w=M(p.w),h=M(p.h),c=w/2,pt=rad(p.pitch),ta=Math.tan(pt),co=Math.cos(pt),si=Math.sin(pt),rw=M(p.rw)/2,zs=M(p.h+p.rh),n=p.n,ds=[],xs=[],rl=L*p.rl/100,rx=(L-rl)/2;for(let i=0;i<n;i++)xs.push(rx+rl*(n===1?.5:.07+.86*i/(n-1)));
   for(const x of xs)ds.push(R(x-t/2-fit/2,c-3.5-fit/2,x+t/2+fit/2,c+3.5+fit/2));const mid=n>1?(xs[0]+xs[1])/2:L*.2,bx=[];for(let i=0;i<p.bk;i++)bx.push(L*(i+.5)/p.bk+(i%2?6:-6));const sw=Math.min(M(3),L*.3);let sx=n>1?(xs[Math.floor((n-1)/2)]+xs[Math.floor((n-1)/2)+1])/2:L*.7;if(p.sign)for(const q of[-1,1])ds.push(R(sx+q*sw*.36-1.5-fit/2,c-td/2-fit/2,sx+q*sw*.36+1.5+fit/2,c+td/2+fit/2));
-  body({T:I,W:L,D:w,H:h,roof:'flat',par:0,base:false,name:'Perron',pre:'Perron: ',tex:p.tex,rtex:'',keys:['perron'],ds,col:'base'});parts.filter(q=>q.n==='Fladt tag').forEach(q=>{q.n='Perrondæk';q.c='floor';q.sc.push(...clip([[[0,5],[L,5]],[[0,w-5],[L,w-5]]],q.poly))});
+  body({T:I,W:L,D:w,H:h,roof:'flat',par:0,base:false,lid:1,name:'Perron',pre:'Perron: ',tex:p.tex,rtex:'',keys:['perron'],ds,col:'base'});parts.filter(q=>q.n==='Fladt tag').forEach(q=>{q.n='Perrondæk';q.c='floor';q.sc.push(...clip([[[0,5],[L,5]],[[0,w-5],[L,w-5]]],q.poly))});
   if(p.tag!=='ingen'){grp='Perrontag';step('Søjler');const vee=p.tag==='v',zt=y=>zs+(vee?Math.abs(y-c):rw-Math.abs(y-c))*ta,vl=TAB?[rw*.45/co,rw*.8/co]:[],e0=vee?tr*si:0;for(const x of xs){const arm=s=>{const pts=[[c,zt(c)],[c+s*(rw-1.5),zt(c+s*(rw-1.5))],[c+s*(rw-1.5),zt(c+s*(rw-1.5))-1.6],[c+s*2,zt(c)-(vee?6:5)],[c,zt(c)-6]];return[ccw(pts)]};const tb=(s,v)=>{const y=vee?c+s*v*co:c+s*(rw-v*co),z=zt(y),d=vee?[s*co,si]:[-s*co,si],nn=vee?[-s*si,co]:[s*si,co];return[ccw([[-2,-.4],[2,-.4],[2,t],[-2,t]].map(([a,k])=>[y+d[0]*a+nn[0]*k,z+d[1]*a+nn[1]*k]))]};
      const q=uni(arm(1),arm(-1),[ccw([[c-2.6,h],[c+2.6,h],[c+1.6,zt(c)-4],[c-1.6,zt(c)-4]])],[R(c-3.5,h-t,c+3.5,h+1.5)],...[1,-1].flatMap(s=>vl.map(v=>tb(s,v))));add({n:'Perronsøjle',poly:q,o:[x+t/2,0,0],u:Y,v:Z,c:'metal'})}
    step('Tag');for(const s of[1,-1]){const Lv=(rw-e0)/co;let pl=sub([R(rx,0,rx+rl,Lv)],xs.flatMap(x=>vl.map(v=>{const q=v-(vee?e0/co:0);return R(x-t/2-fit/2,q-2-fit/2,x+t/2+fit/2,q+2+fit/2)})));const inv=(vee?s===1:s===-1);let hel=[R(rx,0,rx+rl,Lv)];if(!inv)[pl,hel]=[pl,hel].map(z=>z.map(q=>q.map(a=>[-a[0],a[1]]).reverse()));const nn=inv?[0,-si,co]:[0,si,co],y0=vee?c+s*e0:c+s*rw,z0=vee?zs+e0*ta:zs;roofPart('Perrontag',pl,RJ==='skjult'?hel:null,p.rtex,I,[0,y0,z0],inv?X:nX,[0,inv?co:-co,si],nn)}}
@@ -352,7 +366,7 @@ function build(S){NOTEX=!!S.notex;
  G.hegn=()=>{const L=M(p.l),h=M(p.h);for(let i=0;i<p.n;i++){const y=i*18,T={a:0,x:0,y,z:0};grp='Sektion '+(i+1);if(p.art==='stakit'||p.art==='bane'){step('Hegn');const ft=tabs(L,[],2);const r=rail(L,h,0,p.art);add({n:p.art==='bane'?'Banehegn':'Stakit',k:'d',poly:uni(r,...ft.map(([c])=>[R(c-2.5,-t,c+2.5,.9)])).concat([]),T,o:[0,0,t],u:X,v:Z,c:'trim'});step('Fodstykker');add({n:'Fodskinne',poly:sub([R(0,-3,L,3+td)],ft.map(([c])=>R(c-2.5-fit/2,-fit/2,c+2.5+fit/2,td+fit/2))),T,o:[0,0,t],u:X,v:Y,c:'base'})}
    else{const ark=p.art==='arkade',nb=Math.max(1,Math.round(L/M(3.2)));let f=[R(0,0,L,h)];const os=ark?Array.from({length:nb},(_,k)=>({k:'hul',s:'rund',x:L*(k+.5)/nb,z:-1,w:L/nb-6,h:Math.max(6,h-5)+1})):[];const ft=[.1,.5,.9].map(q=>q*L);step('Mur');
      const sur=os.flatMap(o=>off([shape(o)],2));f=sub(f,os.map(shape));if(ark){add({n:'Mur forplade',poly:f,sc:[...clip(sur.flatMap(c=>c.map((q,i)=>[q,c[(i+1)%c.length]])),f),...tex(p.tex,sub(f,sur),tf)],T,o:[0,-t,0],u:X,v:Z,c:'wall'})}
-     const bz=[h*.2,h*.62].filter(z=>z+4<h-1);const bp=sub([R(0,0,L,h)],ft.flatMap(x=>bz.map(z=>R(x-t/2-fit/2,z-fit/2,x+t/2+fit/2,z+4+fit/2))));add({n:ark?'Mur bagplade':'Mur',poly:bp,sc:tex(p.tex,bp,tf),T,o:[0,0,0],u:X,v:Z,c:ark?'wall2':'wall'});
+     const bz=HID?[]:[h*.2,h*.62].filter(z=>z+4<h-1);const bp=sub([R(0,0,L,h)],ft.flatMap(x=>bz.map(z=>R(x-t/2-fit/2,z-fit/2,x+t/2+fit/2,z+4+fit/2))));add({n:ark?'Mur bagplade':'Mur',poly:bp,sc:tex(p.tex,bp,tf),T,o:[0,0,0],u:X,v:Z,c:ark?'wall2':'wall'});
      step('Støtter');for(const x of ft)add({n:'Støtte',poly:uni([ccw([[t,0],[t+Math.min(12,h*.4+3),0],[t+2,h-1.5],[t,h-1.5]])],...bz.map(z=>[R(0,z,t+.5,z+4)])),T,o:[x+t/2,0,0],u:Y,v:Z,c:'floor'});
      step('Dæksten');add({n:'Dæksten',k:'d',poly:[R(0,(ark?-t:0)-.8,L,t+.8)],sc:Array.from({length:Math.floor((L-1)/6)},(_,k)=>[[6*(k+1),(ark?-t:0)-.8],[6*(k+1),t+.8]]),T,o:[0,0,h+td],u:X,v:Y,c:'trim'})}}};
  G[S.type]();

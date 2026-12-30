@@ -1,6 +1,6 @@
 {
   "name": "laserbyen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Generator til laserskårne modelbygninger i 1:87",
   "scripts": { "test": "node test/samling.js" },

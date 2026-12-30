@@ -69,7 +69,7 @@ dreje:[['18 m med førerhus',{}],['Lille, 12 m',{dia:12,hut:false}]],
 bro:[['Viadukt, 3 buer',{}],['Gitterbro',{art:'gitter',hs:5}],['Vejbro, 1 bue',{n:1,span:9,hs:2,w:7,spor:false,tex:'mursten'}]],
 perron:[['Ø-perron',{}],['Sideperron, sadeltag',{tag:'sadel',w:4.4,rw:4,pitch:16,n:3,l:20}]],
 hegn:[['Støttemur',{}],['Banehegn',{art:'bane',h:1.2,l:20,n:4}],['Stakit',{art:'stakit',h:1.1,l:12,n:6}],['Havemur',{art:'mur',h:2,l:15,n:4,tex:'mursten'}]]};
-const BASE={type:'hus',scale:87,t:2,td:1,kerf:.15,fit:.08,sw:400,sh:300,gap:2,edge:4,tf:1,led:3,cable:true,direct:false,rj:'skjult',deck:true,nw:1};
+const BASE={type:'hus',scale:87,t:2,td:1,kerf:.15,fit:.08,sw:400,sh:300,gap:2,edge:4,tf:1,led:3,cable:true,direct:false,rj:'skjult',vj:'skjult',deck:true,nw:1};
 const fresh=()=>({...BASE,p:Object.fromEntries(Object.entries(TYPES).map(([k,v])=>[k,{...v.D}])),ops:{},pre:{}});
 root.DATA={TYPES,PRE,BASE,fresh,FS};
 })(typeof window!=='undefined'?window:globalThis);
