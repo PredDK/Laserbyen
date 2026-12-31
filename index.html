@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Laserbyen</title>
-<meta name="claude:search" content="Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Man vælger hus, byg selv-hus med fløje og tårne, rækkehuse, kirke, signalpost, remise, drejeskive, bro, perron eller hegn, justerer mål, flytter vinduer og døre på facaden og ser bygningen i 3D. Delene lægges på plader og hentes som SVG eller DXF med samlenumre. Lys krydsfinerfarve med rødt og mørkegrønt. Papercraft and laser cut model railway building generator.">
+<meta name="claude:search" content="Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Man vælger hus, byg selv-hus og gårde med fløje og tårne, byhuse med butikker, rækkehuse, kirke, signalpost, remise, drejeskive, bro, perron eller hegn, justerer mål, flytter vinduer og døre på facaden og ser bygningen i 3D. Delene lægges på plader og hentes som SVG eller DXF med samlenumre. Lys krydsfinerfarve med rødt og mørkegrønt. Papercraft and laser cut model railway building generator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1714);--ink:light-dark(#1c1915,#f3ece0);--mut:light-dark(#5f574c,#b8ad9c);--wood:light-dark(#e9c88f,#4a3822);--line:light-dark(#ddd3c2,#40382e);--red:light-dark(#cf2318,#ff6a58);--grn:light-dark(#1f4a3c,#9fd3bd);--ong:light-dark(#fff,#10241d);--soft:light-dark(#f7efdf,#26211b)}
@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:330px minmax(0,1fr);border-top:1px solid
 #fe{max-height:46%;overflow:auto}#fe .cnt{gap:6px 24px}.cnt>div{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap}.cnt strong{min-width:46px}.st{display:flex;align-items:center;gap:6px}.st button{width:44px;padding:0;font-size:20px}.st b{min-width:18px;text-align:center}
 @media(max-width:699px){#fe{max-height:none}#fw{height:52vw;flex:none}}
 </style>
-<div class="view" id="vf" hidden><div id="fs"><select id="face" aria-label="Facade"></select><select id="scope" aria-label="Gælder for"><option value="1">Kun dette hus</option><option value="a">Alle huse</option></select><button data-add="vin">+ Vindue</button><button data-add="dor">+ Dør</button><button data-add="port">+ Port</button><button data-add="lamel">+ Lameller</button><button data-add="hul">+ Hul</button></div><div id="fw"></div><div id="fe"></div></div>
+<div class="view" id="vf" hidden><div id="fs"><select id="face" aria-label="Facade"></select><select id="scope" aria-label="Gælder for"><option value="1">Kun dette hus</option><option value="a">Alle huse</option></select><button data-add="vin">+ Vindue</button><button data-add="dor">+ Dør</button><button data-add="butik">+ Butiksrude</button><button data-add="gdor">+ Glasdør</button><button data-add="port">+ Port</button><button data-add="lamel">+ Lameller</button><button data-add="hul">+ Hul</button></div><div id="fw"></div><div id="fe"></div></div>
 <style>
 #vp{overflow:auto;padding:0 12px 20px}#ex{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .sh{background:var(--bg);border-radius:6px;padding:10px;margin-top:12px}.sh header{padding:0 0 8px}.sh h3{font-size:22px}.sh svg{width:100%;display:block;background:#fff8ea;border:1px solid var(--line)}

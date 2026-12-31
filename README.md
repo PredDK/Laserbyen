@@ -4,9 +4,14 @@ Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Kører i
 
 ![Laserbyen med et byg selv-hus](docs/skaermbillede.png)
 
+![Gågade med fire byhuse](docs/byhuse.png)
+![Gård med længe på tværs](docs/gaard.png)
+
 ## Hvad den laver
 
 - Byg selv-hus: et hovedhus med op til 10 fløje, udbygninger og tårne med hver deres mål, vægge, tag og vinduer
+- Byhuse med butikker: en gade, hvor hvert hus har sin egen gavl, farve, butik, skilt, markise og port
+- Gårde med halvvalm, valmede hjørner, længer på tværs, ovenlys og solceller
 - Huse, rækkehuse, kirker, signalposter, remiser, drejeskiver, broer, perroner, hegn og mure
 - Justerbare mål i meter, som på den rigtige bygning
 - Antal vinduer og døre pr. etage på hver facade, og hver enkelt kan trækkes på plads. De flyttes fri af hinanden, så de ikke overlapper
@@ -29,6 +34,8 @@ Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Kører i
 
 Som standard er taget i to lag. Den indvendige tagplade holder i tapperne på gavle og spær. En tynd plade med tagsten limes ovenpå og skjuler alle huller. Under "Detaljer" kan det ændres til ét lag med lim eller synlige tapper.
 
+Kirker får en tynd indvendig tagplade på 1 mm. Spir og pyramidetage bygges på to krydsede gratspær, der stikker op mellem fire tynde plader og bliver til gratsten helt til toppen.
+
 Hvor to tagflader mødes i et indvendigt hjørne, er de skåret langs én ret linje. Det øverste lag er trukket 0,5 mm tilbage på hver side, så der bliver en smal skotrende.
 
 ## Murene
@@ -50,4 +57,4 @@ Mål pladens tykkelse med skydelære, og skær prøvestykket først. Skriv den p
 - `app.js`: brugerfladen
 - `test/samling.js`: samler alle eksempler i 3D og tjekker, at ingen dele støder sammen, og at facaderne ikke har huller
 
-Kør testen med `npm install` og derefter `npm test`.
+Kør testen med `npm install` og derefter `npm test`. `node test/samling.js tilfaeldig 100 7` bygger 100 tilfældige bygninger (7 er startværdien) og leder efter fejl. Ved tilfældige mål kan der stadig være sammenstød i 1-2 ud af 100.
