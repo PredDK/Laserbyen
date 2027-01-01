@@ -6,17 +6,22 @@ Generator til laserskårne modelbygninger i 1:87 (H0) og andre skalaer. Kører i
 
 ![Gågade med fire byhuse](docs/byhuse.png)
 ![Gård med længe på tværs](docs/gaard.png)
+![Pølsevogn](docs/poelsevogn.png)
+![Pavillon med 8 sider](docs/pavillon.png)
 
 ## Hvad den laver
 
 - Byg selv-hus: et hovedhus med op til 10 fløje, udbygninger og tårne med hver deres mål, vægge, tag og vinduer
 - Byhuse med butikker: en gade, hvor hvert hus har sin egen gavl, farve, butik, skilt, markise og port
+- Pølsevogn på hjul, pølsebar, aviskiosk og pavillon med 6 eller 8 sider, med ståborde og stativer
 - Gårde med halvvalm, valmede hjørner, længer på tværs, ovenlys og solceller
 - Huse, rækkehuse, kirker, signalposter, remiser, drejeskiver, broer, perroner, hegn og mure
 - Justerbare mål i meter, som på den rigtige bygning
 - Antal vinduer og døre pr. etage på hver facade, og hver enkelt kan trækkes på plads. De flyttes fri af hinanden, så de ikke overlapper
 - 3D-visning og samling trin for trin med numre på delene
 - Plader i 1:1 mm som SVG og DXF, plus stykliste
+
+Et bestemt hus eller en tilbygning fjernes med "Fjern" i listen, eller ved at trykke på huset i 3D. "Fortryd" henter det tilbage.
 
 ## Kør den
 

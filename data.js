@@ -1,7 +1,7 @@
 /* Bygningstyper, indstillinger og færdige eksempler. Mål i meter i virkeligheden. */
 (function(root){
 const VT=[['puds','Glat / puds'],['mursten','Mursten'],['kvader','Kvadersten'],['braedder','Brædder, lodret'],['klink','Brædder, vandret'],['fuget','Fuget puds'],['bindingsvaerk','Bindingsværk']];
-const VT2=VT.slice(0,6);
+const VT2=[...VT.slice(0,6)];VT2.push(['staal','Stålplader']);
 const PAL=[['','Materialets egen'],['#f3efe4','Hvid'],['#e9bf62','Gul'],['#b8402f','Rød'],['#b9d8bd','Lysegrøn'],['#9aa7ad','Grå'],['#8fb0c4','Blågrå'],['#dba883','Fersken'],['#4a4f55','Mørkegrå']];
 const BUT=[['ingen','Bolig, ingen butik'],['ruder','Butik med store ruder'],['buer','Butik med rundbuer'],['port','Port til gården og butik']],DPOS=[['midt','I midten'],['venstre','Til venstre'],['hoejre','Til højre']];
 const TT=[['tagsten','Tagsten, runde'],['tegl','Vingetegl (tegltag)'],['skifer','Skifer'],['staal','Stålplader'],['boelge','Bølgeplader'],['glat','Glat']];
@@ -26,7 +26,7 @@ hus:{l:'Hus',G:[
  ['Skilt',[{k:'sign',l:'Tekst',t:'t'},n('sx','Plads langs forsiden',5,95,1,'%'),n('sz','Højde over jorden',1.5,12,.1)]]],
  D:{w:7.6,d:6.2,nf:1,fh:2.8,zs:.35,knee:.3,roof:'sadel',pitch:45,ry:false,rtex:'tegl',endL:'gavl',endR:'gavl',hvp:40,wend:'gavl',col:'',col2:'',ov:0,ovb:0,ovw:.8,ovh:1.2,ovy:45,sol:0,solb:0,solr:1,solx:70,oe:.35,og:.4,tex:'puds',tex2:'',sur:'sten',nF:3,door:2,doorB:0,nB:2,nS:2,ws:'bue',ww:1,wh:1.3,sill:.85,wc:2,wr:3,shut:true,gw:true,wing:false,wside:'for',wpos:100,wgw:4.2,wgl:4,wnf:1,nd:0,kw:1.7,kh:1.1,ky:18,nc:1,cx:30,lan:false,lanl:3.5,lanb:1.8,lanh:.9,trin:true,can:false,cw:7,cd:2.4,ramp:false,rw:7,rd:2.2,rh:1.1,rx:50,sign:'',sx:50,sz:3,dk:'dor',dw:1,dh:2.1}},
 raekke:{l:'Rækkehuse',G:[
- ['Række',[n('n','Antal huse',2,8,1,''),n('w','Bredde pr. hus',3,10,.1),n('d','Dybde',4,14,.1),n('nf','Etager',1,4,1,''),n('fh','Etagehøjde',2.2,4,.05),n('zs','Sokkel',0,1.2,.05),n('knee','Trempel',.15,1.6,.05),b('spejl','Spejlvend hvert andet hus'),b('vari','Hvert andet hus lidt højere'),n('forsk','Forskyd hvert andet hus',0,1.5,.05),n('trap','Trappes op pr. hus (bakke)',0,.8,.05)]],
+ ['Række',[n('n','Antal huse',1,10,1,''),n('w','Bredde pr. hus',3,10,.1),n('d','Dybde',4,14,.1),n('nf','Etager',1,4,1,''),n('fh','Etagehøjde',2.2,4,.05),n('zs','Sokkel',0,1.2,.05),n('knee','Trempel',.15,1.6,.05),b('spejl','Spejlvend hvert andet hus'),b('vari','Hvert andet hus lidt højere'),n('forsk','Forskyd hvert andet hus',0,1.5,.05),n('trap','Trappes op pr. hus (bakke)',0,.8,.05)]],
  ['Tag',[c('roof','Tagform',[['sadel','Sadeltag'],['kam','Kamtakkede gavle'],['pult','Ensidigt fald'],['flad','Fladt tag']]),n('pitch','Hældning',8,60,1,'°'),b('ry','Gavle mod vejen'),c('rtex','Tagflade',TT),n('oe','Udhæng ved tagfod',0,1,.05),n('og','Udhæng ved endegavle',0,1,.05)]],
  ['Facade',fac.filter(f=>!['tex2','col','col2'].includes(f.k))],['Vinduer',vin],
  ['Butik og gadefacade',[c('butik','Stueetage',BUT),c('dpos','Butiksdør',DPOS),b('mark','Markiser over butiksruder'),b('ges','Gesimser'),b('lis','Lisener i siderne'),n('fr','Franske altaner fra etage nr. (0 = ingen)',0,4,1,''),{k:'sign',l:'Skilte, adskilt af komma',t:'t'}]],
@@ -71,16 +71,28 @@ const ED={side:'F',pos:50,w:4,l:3.5,nf:1,fh:2.7,pitch:45,tag:'flad',sph:6,tex:'m
 let nid=1;const nyExt=(kind,o={})=>({...ED,...(kind==='taarn'?{w:3.4,nf:3,tag:'spir',n:1,ww:.7}:kind==='kasse'?{w:3.4,l:2.4,tag:'pult',pitch:22,n:1}:{}),kind,id:nid++,...o});
 TYPES.byg={l:'Byg selv',ext:1,G:HG,D:{...TYPES.hus.D,w:11,d:7,nf:2,fh:2.7,tex:'mursten',tex2:'',shut:false,nF:4,door:2,nB:3,nc:1,cx:70,pitch:45,ext:[]}};
 /* byhuse: en gade, hvor hvert hus er sit eget */
-const HF=[{k:'navn',l:'Navn (kun til oversigten)',t:'t'},n('w','Bredde',3.5,16,.1),n('nf','Etager',1,6,1,''),n('fh0','Stueetagens højde',2.6,5,.05),n('fh','Etagehøjde ovenpå',2.3,4,.05),c('butik','Stueetage',BUT),c('dpos','Butiksdør',DPOS),{k:'skilt',l:'Skilt over butikken',t:'t'},b('mark','Markiser'),
+const HF=[{k:'navn',l:'Navn (kun til oversigten)',t:'t'},n('w','Bredde',3.5,16,.1),n('nf','Etager',1,6,1,''),n('fh0','Stueetagens højde',2.6,5,.05),n('fh','Etagehøjde ovenpå',2.3,4,.05),c('butik','Stueetage',BUT),c('dpos','Butiksdør',DPOS),{k:'skilt',l:'Skilt over butikken',t:'t'},b('mark','Markiser'),b('avis','Avisstativer foran butikken'),
  c('tag','Tag og gavl',[['langs','Sadeltag langs gaden'],['gavl','Gavl mod gaden'],['trek','Gavl med brandkam'],['kam','Kamtakket gavl'],['sving','Svungen gavl'],['flad','Fladt tag']]),n('pitch','Taghældning',20,60,1,'°'),c('rtex','Tagflade',TT),n('nd','Kviste mod gaden',0,5,1,''),n('ovb','Ovenlys mod gården',0,4,1,''),b('nc','Skorsten'),
  c('tex','Stueetagens væg',VT),c('col','Stueetagens farve',PAL),c('tex2','Vægge ovenpå',VT),c('col2','Farve ovenpå',PAL),c('sur','Kant om vinduer',SU),b('ges','Gesimser og tandsnit'),b('lis','Lisener i siderne'),n('fr','Franske altaner fra etage nr. (0 = ingen)',0,5,1,''),
  n('nF','Vinduer pr. etage',1,8,1,''),c('ws','Vinduesform',FS),n('ww','Vinduesbredde',.6,2.4,.05),n('wh','Vindueshøjde',.8,2.4,.05)];
-const HD={navn:'Hus',w:7,nf:3,fh0:3.5,fh:2.9,butik:'ruder',dpos:'midt',skilt:'',mark:false,tag:'langs',pitch:45,rtex:'tegl',nd:2,ovb:0,nc:true,tex:'fuget',col:'#f3efe4',tex2:'puds',col2:'#f3efe4',sur:'ramme',ges:true,lis:false,fr:0,nF:3,ws:'rekt',ww:1.05,wh:1.6};
+const HD={navn:'Hus',w:7,nf:3,fh0:3.5,fh:2.9,butik:'ruder',dpos:'midt',skilt:'',mark:false,avis:false,tag:'langs',pitch:45,rtex:'tegl',nd:2,ovb:0,nc:true,tex:'fuget',col:'#f3efe4',tex2:'puds',col2:'#f3efe4',sur:'ramme',ges:true,lis:false,fr:0,nF:3,ws:'rekt',ww:1.05,wh:1.6};
 const nytHus=(o={})=>({...HD,id:nid++,...o});
 TYPES.by={l:'Byhuse med butikker',G:[['Fælles for gaden',[n('d','Husenes dybde',5,14,.1),n('zs','Sokkel',0,.8,.05),n('knee','Trempel',.15,1.2,.05),n('nS','Vinduer på endegavle',0,4,1,''),b('trin','Trappe ved dør')]]],D:{d:9,zs:.15,knee:.35,nS:2,trin:true,huse:[]}};
+TYPES.kiosk={l:'Pølsevogn og kiosk',G:[
+ ['Kiosk',[c('art','Type',[['vogn','Pølsevogn på hjul'],['bar','Pølsebar'],['avis','Aviskiosk'],['pavillon','Pavillon med 6 eller 8 sider']]),n('h','Væghøjde',2,3.6,.05),c('tex','Vægge',VT2),c('col','Farve på vægge',PAL)]],
+ ['Mål på vogn, pølsebar og aviskiosk',[n('w','Bredde',2.4,9,.1),n('d','Dybde',1.6,4.5,.1),c('ktag','Aviskioskens tag',[['valm','Valmtag'],['flad','Fladt tag']]),n('lw','Lugens bredde',.8,7,.1),n('lh','Lugens højde',.5,1.8,.05),n('lz','Lugens højde over jorden',.8,1.5,.05),b('klap','Luge klappet op')]],
+ ['Mål på pavillon',[c('sider','Antal sider',[['6','6 sider'],['8','8 sider']]),n('dia','Bredde',2.4,6,.1),n('pitch','Taghældning',12,45,1,'°'),n('oe','Tagudhæng',.1,1,.05),b('lant','Lanterne på toppen'),n('lanth','Lanternens højde',.4,1.4,.05),n('luger','Salgsluger',1,3,2,''),c('ind','Plakater',[['menu','Menukort'],['avis','Aviser og blade']]),b('laage','Opslåede låger'),c('col2','Farve på stolper',PAL)]],
+ ['Tag, skilt og markise',[c('rtex','Tagflade',TT),{k:'sign',l:'Skilt',t:'t'},b('ts','Stort skilt oven på taget'),b('fig','Hotdog på taget'),b('mark','Stribet markise'),n('md','Markisens dybde',.5,1.8,.05)]],
+ ['Foran kiosken',[n('bo','Ståborde',0,6,1,''),n('st','Stativer med aviser eller menu',0,5,1,'')]]],
+ D:{art:'vogn',h:2.15,tex:'puds',col:'#f3efe4',w:3.6,d:2,ktag:'valm',lw:2.4,lh:.95,lz:1.2,klap:true,sider:'8',dia:3.6,pitch:24,oe:.5,lant:true,lanth:.8,luger:1,ind:'menu',laage:true,col2:'#e9bf62',rtex:'staal',sign:'PØLSER',ts:false,fig:true,mark:false,md:1,bo:2,st:1}};
 /* eksempler: billeder brugeren har vist, bygget som egne varianter */
-const GADE=[nytHus({navn:'Bageren',w:7.6,nf:2,butik:'ruder',skilt:'BAGERI',mark:true,nd:3,nF:4,tex2:'puds'}),nytHus({navn:'Porten',w:9,nf:3,butik:'port',skilt:'CENTRUM',tex:'mursten',col:'',tex2:'mursten',col2:'',sur:'sten',ws:'rund',wh:1.8,nF:4,nd:1,ges:true}),nytHus({navn:'Svungen gavl',w:8.4,nf:2,butik:'ruder',skilt:'CAFE',tag:'sving',pitch:46,tex:'puds',col:'#b8402f',tex2:'puds',col2:'#b8402f',nF:4,ww:1,wh:1.5}),nytHus({navn:'Boghandleren',w:8,nf:4,fh:2.8,butik:'buer',skilt:'BØGER',tag:'langs',pitch:35,rtex:'skifer',tex:'fuget',tex2:'puds',nF:4,fr:3,wh:1.8,nd:0,lis:true})];
-const PRE={by:[['Gågade med fire huse',{huse:GADE}],
+const GADE=[nytHus({navn:'Bageren',w:7.6,nf:2,butik:'ruder',skilt:'BAGERI',mark:true,nd:3,nF:4,tex2:'puds'}),nytHus({navn:'Porten',w:9,nf:3,butik:'port',skilt:'CENTRUM',tex:'mursten',col:'',tex2:'mursten',col2:'',sur:'sten',ws:'rund',wh:1.8,nF:4,nd:1,ges:true}),nytHus({navn:'Svungen gavl',w:8.4,nf:2,butik:'ruder',skilt:'CAFE',tag:'sving',pitch:46,tex:'puds',col:'#b8402f',tex2:'puds',col2:'#b8402f',nF:4,ww:1,wh:1.5}),nytHus({navn:'Avisbutikken',w:8,nf:4,fh:2.8,butik:'buer',avis:true,skilt:'AVISER',tag:'langs',pitch:35,rtex:'skifer',tex:'fuget',tex2:'puds',nF:4,fr:3,wh:1.8,nd:0,lis:true})];
+const PRE={kiosk:[['Pølsevogn',{}],
+ ['Pølsebar med markise',{art:'bar',h:2.7,tex:'staal',col:'#9aa7ad',w:6.4,d:2.8,lw:3,lh:1.05,lz:1.15,klap:false,mark:true,md:1.2,sign:'PØLSEBAR',ts:true,fig:false,bo:2,st:0}],
+ ['Pavillon med 8 sider',{art:'pavillon',h:2.6,tex:'puds',col:'#4a4f55',sign:'GRILL',bo:2,st:0}],
+ ['Aviskiosk',{art:'avis',h:2.5,tex:'braedder',col:'',w:4.2,d:2.6,lw:1.8,lh:1,lz:1.05,klap:false,mark:false,rtex:'skifer',sign:'AVISER',fig:false,bo:0,st:3}],
+ ['Avispavillon med 6 sider',{art:'pavillon',sider:'6',dia:3.2,h:2.5,pitch:34,oe:.35,lant:false,tex:'braedder',col:'#1f4a3c',col2:'#f3efe4',ind:'avis',laage:false,sign:'AVISER',rtex:'skifer',bo:0,st:2}]],
+by:[['Gågade med fire huse',{huse:GADE}],
  ['Torvet med gavlhuse',{huse:[nytHus({navn:'Gult hus',w:9,nf:2,tag:'langs',butik:'ruder',col:'#e9bf62',tex:'puds',col2:'#e9bf62',skilt:'APOTEK',nd:3,lis:true}),nytHus({navn:'Rød gavl',w:8,nf:2,tag:'sving',col:'#b8402f',tex:'puds',col2:'#b8402f',butik:'ruder',skilt:'RESTAURANT',mark:true}),nytHus({navn:'Grøn gavl',w:9,nf:2,fh:3.6,tag:'trek',pitch:45,col:'#b9d8bd',tex:'puds',col2:'#b9d8bd',butik:'ruder',skilt:'VIN',nF:3,ws:'rund',ww:1.5,wh:2.3,lis:true}),nytHus({navn:'Bindingsværk',w:5.4,nf:2,fh0:2.8,fh:2.5,tag:'gavl',tex:'puds',col:'#f3efe4',tex2:'bindingsvaerk',col2:'#e9bf62',butik:'ruder',sur:'',ges:false,nF:3,ww:.8,wh:1.1,skilt:''})]}],
  ['Storbyfacader',{d:11,huse:[nytHus({navn:'Hvidt hus',w:14,nf:5,fh0:4,fh:3,butik:'ruder',skilt:'MODE',tag:'flad',nF:7,fr:4,wh:1.8,nd:0,nc:false}),nytHus({navn:'Rødt hus',w:7,nf:5,fh0:3.6,fh:2.8,butik:'ruder',dpos:'venstre',tex:'puds',col:'#4a4f55',col2:'#b8402f',tag:'langs',pitch:40,nF:3,wh:1.5,skilt:'SKO',nd:2})]}]],
 byg:[['Gård med længe på tværs',{w:14,d:7.4,nf:1,fh:2.7,zs:.2,knee:.5,tex:'puds',sur:'',ws:'rekt',nF:7,door:4,nB:4,pitch:47,endL:'halv',endR:'halv',hvp:38,ov:3,ovb:1,ovw:.8,ovh:1.3,nc:1,cx:38,oe:.25,og:.15,
@@ -109,7 +121,7 @@ perron:[['Ø-perron',{}],['Sideperron, sadeltag',{tag:'sadel',w:4.4,rw:4,pitch:1
 hegn:[['Støttemur',{}],['Banehegn',{art:'bane',h:1.2,l:20,n:4}],['Stakit',{art:'stakit',h:1.1,l:12,n:6}],['Havemur',{art:'mur',h:2,l:15,n:4,tex:'mursten'}]]};
 const BASE={type:'hus',scale:87,t:2,td:1,kerf:.15,fit:.08,sw:400,sh:300,gap:2,edge:4,tf:1,led:3,cable:true,direct:false,rj:'skjult',vj:'skjult',tagp:'auto',flv:.1,fld:.1,luft:.05,deck:true,nw:1};
 const fresh=()=>({...BASE,p:Object.fromEntries(Object.entries(TYPES).map(([k,v])=>[k,JSON.parse(JSON.stringify(v.D))])),ops:{},pre:{}});
-const {hus,byg,by,...andre}=TYPES;
+const {hus,byg,by,raekke,kiosk,...andre}=TYPES;
 TYPES.by.D.huse=JSON.parse(JSON.stringify(GADE));
-root.DATA={HF,HD,nytHus,extF,nyExt,ED,TYPES:{hus,byg,by,...andre},PRE,BASE,fresh,FS};
+root.DATA={HF,HD,nytHus,extF,nyExt,ED,TYPES:{hus,byg,by,raekke,kiosk,...andre},PRE,BASE,fresh,FS};
 })(typeof window!=='undefined'?window:globalThis);
